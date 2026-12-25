@@ -391,3 +391,305 @@ theorem two_mode_log_slope (t : ℝ) :
 #print axioms two_mode_log_slope
 
 end SpacetimeResearch
+
+
+namespace SpacetimeResearch
+
+open MeasureTheory Set Filter Topology
+open scoped Manifold ENNReal ContDiff Topology Bundle
+
+/- RS-17: Native smooth-manifold Riemannian comparison. The weighted
+functional uses the same C^1 paths as Mathlib's Riemannian distance.
+Instantiation as a rescaled smooth bundle is a separate obligation. -/
+section SmoothManifold
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M => TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M => TangentSpace I x)]
+  [IsRiemannianManifold I M]
+
+noncomputable def smoothWeightedEDist (w : M → ℝ≥0∞) (x y : M) : ℝ≥0∞ :=
+  ⨅ (γ : Path x y) (_ : CMDiff 1 γ), ∫⁻ t, w (γ t) * ‖mfderiv% γ t 1‖ₑ
+
+theorem smooth_weighted_edist_comparison (w : M → ℝ≥0∞) (x y : M)
+    (c C : ℝ≥0∞) (hc : c ≠ 0) (hct : c ≠ ⊤) (hC : C ≠ 0) (hCt : C ≠ ⊤)
+    (hl : ∀ x, c ≤ w x) (hu : ∀ x, w x ≤ C) :
+    c * edist x y ≤ smoothWeightedEDist I w x y ∧
+      smoothWeightedEDist I w x y ≤ C * edist x y := by
+  rw [IsRiemannianManifold.out (I := I)]
+  unfold smoothWeightedEDist
+  rw [Manifold.riemannianEDist_def]
+  constructor
+  · simp_rw [ENNReal.mul_iInf_of_ne hc hct]
+    apply iInf_mono
+    intro γ
+    apply iInf_mono
+    intro hγ
+    rw [← lintegral_const_mul' c _ hct]
+    exact lintegral_mono (fun t => mul_le_mul_right' (hl (γ t)) _)
+  · simp_rw [ENNReal.mul_iInf_of_ne hC hCt]
+    apply iInf_mono
+    intro γ
+    apply iInf_mono
+    intro hγ
+    rw [← lintegral_const_mul' C _ hCt]
+    exact lintegral_mono (fun t => mul_le_mul_right' (hu (γ t)) _)
+
+theorem smooth_weighted_edist_one (x y : M) :
+    smoothWeightedEDist I (fun _ : M => 1) x y = edist x y := by
+  rw [IsRiemannianManifold.out (I := I), Manifold.riemannianEDist_def]
+  simp only [smoothWeightedEDist, one_mul]
+end SmoothManifold
+
+/- RS-18: GH bounds on actual compact metric spaces, with projection
+distortion and a quotient equivalence, rather than a finite proxy. -/
+theorem gh_surjective_distortion {X Y : Type*}
+    [MetricSpace X] [CompactSpace X] [Nonempty X]
+    [MetricSpace Y] [CompactSpace Y] [Nonempty Y]
+    (f : X → Y) (hf : Function.Surjective f) (ε : ℝ)
+    (h : ∀ x y, |dist x y - dist (f x) (f y)| ≤ ε) :
+    GromovHausdorff.ghDist X Y ≤ ε / 2 := by
+  have h' := GromovHausdorff.ghDist_le_of_approx_subsets (s := (Set.univ : Set X))
+    (fun x => f x) (ε₁ := 0) (ε₂ := ε) (ε₃ := 0)
+    (fun x => ⟨x, Set.mem_univ _, by simp⟩)
+    (fun y => by
+      obtain ⟨x, hx⟩ := hf y
+      exact ⟨⟨x, Set.mem_univ _⟩, by simp [hx]⟩)
+    (fun x y => h x y)
+  simpa only [zero_add, add_zero] using h'
+
+def fiberSetoid (X Y : Type*) : Setoid (X × Y) where
+  r p q := p.1 = q.1
+  iseqv := ⟨fun _ => rfl, fun h => h.symm, fun h k => h.trans k⟩
+
+def fiberQuotientEquiv {X Y : Type*} (y₀ : Y) : Quotient (fiberSetoid X Y) ≃ X where
+  toFun := Quotient.lift Prod.fst (fun _ _ h => h)
+  invFun x := Quotient.mk _ (x, y₀)
+  left_inv := by
+    intro q
+    induction q using Quotient.inductionOn with
+    | _ p => exact Quotient.sound rfl
+  right_inv _ := rfl
+
+theorem fiber_quotient_exact {X Y : Type*} [MetricSpace X] (p q : X × Y) :
+    (Quotient.mk (fiberSetoid X Y) p = Quotient.mk (fiberSetoid X Y) q) ↔
+      dist p.1 q.1 = 0 := by
+  constructor
+  · intro h
+    exact dist_eq_zero.mpr (Quotient.exact h)
+  · intro h
+    exact Quotient.sound (dist_eq_zero.mp h)
+
+theorem weighted_projection_distortion {X Y : Type*} [MetricSpace X] [MetricSpace Y]
+    (w D : ℝ) (hw : 0 ≤ w) (hD : ∀ y z : Y, dist y z ≤ D)
+    (p q : X × Y) :
+    |(dist p.1 q.1 + w * dist p.2 q.2) - dist p.1 q.1| ≤ w * D := by
+  rw [add_sub_cancel_left, abs_of_nonneg (mul_nonneg hw dist_nonneg)]
+  exact mul_le_mul_of_nonneg_left (hD _ _) hw
+
+theorem gh_weighted_projection {P X Y : Type*}
+    [MetricSpace P] [CompactSpace P] [Nonempty P]
+    [MetricSpace X] [CompactSpace X] [Nonempty X] [MetricSpace Y]
+    (f : P → X × Y) (hf : Function.Surjective (fun p => (f p).1))
+    (w D : ℝ) (hw : 0 ≤ w) (hD : ∀ y z : Y, dist y z ≤ D)
+    (hmetric : ∀ p q, dist p q = dist (f p).1 (f q).1 + w * dist (f p).2 (f q).2) :
+    GromovHausdorff.ghDist P X ≤ w * D / 2 := by
+  apply gh_surjective_distortion (fun p => (f p).1) hf
+  intro p q
+  rw [hmetric]
+  exact weighted_projection_distortion w D hw hD (f p) (f q)
+
+/- RS-19: Real Gaussian integral at heat-kernel scale, exact planar
+diagonal logarithmic slope, general product trace and conditional
+continuum crossover. The circle spectral series itself is not assumed
+to have been differentiated or identified with a geometric Laplacian. -/
+theorem gaussian_heat_integral (t : ℝ) (ht : 0 < t) :
+    (∫ x : ℝ, Real.exp (-(1/(4*t)) * x^2)) = Real.sqrt (4*Real.pi*t) := by
+  rw [Real.integral_gaussian]
+  congr 1
+  field_simp
+  <;> ring
+
+theorem plane_heat_dimension (C t : ℝ) (hC : 0 < C) (ht : 0 < t) :
+    -2*t * deriv (fun s : ℝ => C/s) t / (C/t) = 2 := by
+  have h : HasDerivAt (fun s : ℝ => C/s) (-C/t^2) t := by
+    convert (hasDerivAt_const t C).div (hasDerivAt_id t) (ne_of_gt ht) using 1 <;> ring
+  rw [h.deriv]
+  field_simp
+  <;> ring
+
+theorem spectral_product_rule (P Q : ℝ → ℝ) (t p q : ℝ)
+    (hp : HasDerivAt P p t) (hq : HasDerivAt Q q t)
+    (hP : 0 < P t) (hQ : 0 < Q t) :
+    -2*t * deriv (fun s => P s * Q s) t / (P t * Q t) =
+      -2*t*p/P t + -2*t*q/Q t := by
+  rw [(hp.mul hq).deriv]
+  field_simp
+  <;> ring
+
+theorem spectral_ratio_limit {ι : Type*} {l : Filter ι}
+    (N P : ι → ℝ) (n p : ℝ) (hN : Tendsto N l (𝓝 n))
+    (hP : Tendsto P l (𝓝 p)) (hp : p ≠ 0) :
+    Tendsto (fun i => 2 * N i / P i) l (𝓝 (2*n/p)) := by
+  exact (hN.const_mul (2 : ℝ)).div hP hp
+
+theorem spectral_crossover_limit {ι : Type*} {l : Filter ι}
+    (N₁ P₁ N₂ P₂ : ι → ℝ)
+    (hN₁ : Tendsto N₁ l (𝓝 (1/2 : ℝ))) (hP₁ : Tendsto P₁ l (𝓝 1))
+    (hN₂ : Tendsto N₂ l (𝓝 0)) (hP₂ : Tendsto P₂ l (𝓝 1)) :
+    Tendsto (fun i => 2*N₁ i/P₁ i + 2*N₂ i/P₂ i) l (𝓝 1) := by
+  have h₁ := spectral_ratio_limit N₁ P₁ (1/2) 1 hN₁ hP₁ (by norm_num)
+  have h₂ := spectral_ratio_limit N₂ P₂ 0 1 hN₂ hP₂ (by norm_num)
+  have h := h₁.add h₂
+  norm_num at h
+  exact h
+
+/- RS-20: Causal sign invariance for Lorentzian quadratic forms under
+positive conformal scaling. Future orientation is a separate predicate;
+the same time orientation must be retained. -/
+theorem conformal_causal_signs (q Ω : ℝ) (hΩ : 0 < Ω) :
+    (Ω^2*q ≤ 0 ↔ q ≤ 0) ∧
+    (Ω^2*q < 0 ↔ q < 0) ∧
+    (Ω^2*q = 0 ↔ q = 0) := by
+  have h : 0 < Ω^2 := by positivity
+  constructor
+  · exact mul_nonpos_iff_of_pos_left h
+  constructor
+  · exact mul_neg_iff_of_pos_left h
+  · exact ⟨fun he => (mul_eq_zero.mp he).resolve_left (ne_of_gt h),
+        fun he => by rw [he, mul_zero]⟩
+
+theorem conformal_causal_relation {X : Type*} (q : X → X → ℝ)
+    (Ω : X → ℝ) (hΩ : ∀ x, 0 < Ω x) (future : X → X → Prop) :
+    (fun x y => future x y ∧ Ω x ^ 2 * q x y ≤ 0) =
+      (fun x y => future x y ∧ q x y ≤ 0) := by
+  funext x y
+  rw [(conformal_causal_signs (q x y) (Ω x) (hΩ x)).1]
+
+theorem conformal_reachability {X : Type*} (q : X → X → ℝ)
+    (Ω : X → ℝ) (hΩ : ∀ x, 0 < Ω x) (future : X → X → Prop) (x y : X) :
+    Relation.ReflTransGen (fun x y => future x y ∧ Ω x ^ 2 * q x y ≤ 0) x y ↔
+      Relation.ReflTransGen (fun x y => future x y ∧ q x y ≤ 0) x y := by
+  rw [conformal_causal_relation q Ω hΩ future]
+
+theorem anisotropic_cone_counterexample :
+    (-(1 : ℝ)^2 + 1^2 = 0) ∧ (-(1 : ℝ)^2 + (2*1)^2 > 0) := by
+  norm_num
+
+/- RS-21: Flat FLRW Einstein-equation component algebra in conformal
+time. The formulas for G_{00}, G_{ii} are supplied by the analytical
+curvature calculation; no tensor-curvature API is asserted here. -/
+noncomputable def flrwDensity (κ a h : ℝ) := 3*h^2/(κ*a^2)
+noncomputable def flrwPressure (κ a h j : ℝ) := -(2*j+h^2)/(κ*a^2)
+
+theorem flrw_component_equations (κ a h j : ℝ) (hκ : 0 < κ) (ha : 0 < a) :
+    κ*a^2*flrwDensity κ a h = 3*h^2 ∧
+      κ*a^2*flrwPressure κ a h j = -(2*j+h^2) := by
+  unfold flrwDensity flrwPressure
+  constructor <;> field_simp <;> ring
+
+theorem flrw_null_energy_iff (κ a h j : ℝ) (hκ : 0 < κ) (ha : 0 < a) :
+    0 ≤ flrwDensity κ a h + flrwPressure κ a h j ↔ j ≤ h^2 := by
+  have hd : 0 < κ*a^2 := by positivity
+  unfold flrwDensity flrwPressure
+  rw [← add_div, le_div_iff₀ hd]
+  constructor <;> intro h' <;> nlinarith
+
+theorem flrw_continuity_residual (κ a h j : ℝ) (hκ : 0 < κ) (ha : 0 < a) :
+    (6*h*j-6*h^3)/(κ*a^2) +
+      3*h*(flrwDensity κ a h + flrwPressure κ a h j) = 0 := by
+  unfold flrwDensity flrwPressure
+  field_simp
+  <;> ring
+
+/- RS-22: Schwarzschild/charged spherical metric algebra, with the
+usual circular-null condition r f'(r)=2 f(r) derived in the note. -/
+noncomputable def schwarzschildLapse (m r : ℝ) := 1-2*m/r
+
+theorem schwarzschild_lapse_deriv (m r : ℝ) (hr : 0 < r) :
+    deriv (schwarzschildLapse m) r = 2*m/r^2 := by
+  have h : HasDerivAt (fun s : ℝ => 1-2*m/s) (2*m/r^2) r := by
+    convert (hasDerivAt_const r (1 : ℝ)).sub
+      ((hasDerivAt_const r (2*m)).div (hasDerivAt_id r) (ne_of_gt hr)) using 1 <;> ring
+  exact h.deriv
+
+theorem schwarzschild_horizon_root (m r : ℝ) (hr : 0 < r) :
+    schwarzschildLapse m r = 0 ↔ r = 2*m := by
+  unfold schwarzschildLapse
+  constructor
+  · intro h
+    field_simp at h
+    linarith
+  · intro h
+    field_simp
+    linarith
+
+theorem schwarzschild_photon_radius (m r : ℝ) (hr : 0 < r) :
+    r * deriv (schwarzschildLapse m) r = 2*schwarzschildLapse m r ↔ r = 3*m := by
+  rw [schwarzschild_lapse_deriv m r hr]
+  unfold schwarzschildLapse
+  constructor
+  · intro h
+    have he : r * (2*m/r^2) = 2*m/r := by field_simp <;> ring
+    rw [he] at h
+    field_simp at h
+    linarith
+  · intro h
+    field_simp
+    nlinarith [congrArg (fun x : ℝ => r*x) h]
+
+theorem schwarzschild_critical_impact_sq (m : ℝ) (hm : 0 < m) :
+    (3*m)^2/schwarzschildLapse m (3*m) = 27*m^2 := by
+  have h : schwarzschildLapse m (3*m) = 1/3 := by
+    unfold schwarzschildLapse
+    field_simp
+    <;> ring
+  rw [h]
+  ring
+
+theorem charged_photon_condition (m q r : ℝ) (hr : 0 < r) :
+    r * (2*m/r^2 - 2*q/r^3) = 2*(1-2*m/r+q/r^2) ↔
+      r^2-3*m*r+2*q = 0 := by
+  have h1 : r*(2*m/r^2-2*q/r^3) = 2*m/r-2*q/r^2 := by
+    field_simp <;> ring
+  rw [h1]
+  constructor
+  · intro h
+    field_simp at h
+    nlinarith
+  · intro h
+    field_simp
+    nlinarith
+
+theorem weak_lensing_mass_difference (m δ b : ℝ) (hb : 0 < b) :
+    4*(m+δ)/b - 4*m/b = 4*δ/b := by
+  ring
+
+#print axioms smooth_weighted_edist_comparison
+#print axioms smooth_weighted_edist_one
+#print axioms gh_surjective_distortion
+#print axioms fiber_quotient_exact
+#print axioms fiberQuotientEquiv
+#print axioms weighted_projection_distortion
+#print axioms gh_weighted_projection
+#print axioms gaussian_heat_integral
+#print axioms plane_heat_dimension
+#print axioms spectral_product_rule
+#print axioms spectral_ratio_limit
+#print axioms spectral_crossover_limit
+#print axioms conformal_causal_signs
+#print axioms conformal_causal_relation
+#print axioms conformal_reachability
+#print axioms anisotropic_cone_counterexample
+#print axioms flrw_component_equations
+#print axioms flrw_null_energy_iff
+#print axioms flrw_continuity_residual
+#print axioms schwarzschild_lapse_deriv
+#print axioms schwarzschild_horizon_root
+#print axioms schwarzschild_photon_radius
+#print axioms schwarzschild_critical_impact_sq
+#print axioms charged_photon_condition
+#print axioms weak_lensing_mass_difference
+
+end SpacetimeResearch
