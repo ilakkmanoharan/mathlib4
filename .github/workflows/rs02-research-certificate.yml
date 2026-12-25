@@ -58,6 +58,31 @@ jobs:
               "two_mode_zero_scale",
               "two_mode_long_scale",
               "two_mode_log_slope",
+              "smooth_weighted_edist_comparison",
+              "smooth_weighted_edist_one",
+              "gh_surjective_distortion",
+              "fiber_quotient_exact",
+              "fiberQuotientEquiv",
+              "weighted_projection_distortion",
+              "gh_weighted_projection",
+              "gaussian_heat_integral",
+              "plane_heat_dimension",
+              "spectral_product_rule",
+              "spectral_ratio_limit",
+              "spectral_crossover_limit",
+              "conformal_causal_signs",
+              "conformal_causal_relation",
+              "conformal_reachability",
+              "anisotropic_cone_counterexample",
+              "flrw_component_equations",
+              "flrw_null_energy_iff",
+              "flrw_continuity_residual",
+              "schwarzschild_lapse_deriv",
+              "schwarzschild_horizon_root",
+              "schwarzschild_photon_radius",
+              "schwarzschild_critical_impact_sq",
+              "charged_photon_condition",
+              "weak_lensing_mass_difference",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -70,5 +95,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All twenty declared theorem axiom reports passed.")
+          print("All 45 declared theorem/definition axiom reports passed.")
           PY
