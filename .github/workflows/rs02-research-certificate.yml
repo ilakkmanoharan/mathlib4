@@ -116,6 +116,38 @@ jobs:
               "rs23_kretschmann_upper",
               "rs23_redshift_parameter_identifiable",
               "rs23_observable_limits_agree",
+              "rs24_pp_harmonic_laplacian",
+              "rs24_pp_ricci_residual",
+              "rs24_pp_null_scalar_energy",
+              "rs24_screen_tracefree",
+              "rs24_screen_inhomogeneous",
+              "rs24_tidal_amplitude_sq",
+              "rs24_dyadic_frequency_distinct",
+              "rs24_weight_positive",
+              "rs24_weight_recursion",
+              "rs24_weight_ratio_bound",
+              "rs24_geometric_sum",
+              "rs24_weight_le_geometric",
+              "rs24_total_weight_budget",
+              "rs24_weight_tends_zero",
+              "rs24_finite_tail_budget",
+              "rs24_pp_metric_error",
+              "rs24_jacobi_inverse",
+              "rs24_jacobi_coefficient",
+              "rs24_volterra_bound",
+              "rs24_no_caustic_margin",
+              "rs24_mode_separation",
+              "rs24_noise_discrimination",
+              "rs24_coefficient_noise_margin",
+              "rs24_phaseless_noninjective",
+              "rs24_vaidya_flux_nonnegative",
+              "rs24_vaidya_horizon",
+              "rs24_vaidya_horizon_error",
+              "rs24_vaidya_outgoing",
+              "rs24_vaidya_radial_difference",
+              "rs24_vaidya_curvature_nonnegative",
+              "rs24_model_class_no_go",
+              "rs24_comparator_witness",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -128,5 +160,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 78 declared theorem/definition axiom reports passed.")
+          print("All 110 declared theorem/definition axiom reports passed.")
           PY
