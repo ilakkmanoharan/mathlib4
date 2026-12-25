@@ -1596,4 +1596,73 @@ theorem rs25_nested_model_same_observation {S O : Type*} (F : S → O)
 #print axioms rs25_einstein_nonunique_profile
 #print axioms rs25_nested_model_same_observation
 
+/-- Heat kernel with the constant (4*pi*D)^(-1/2) suppressed.
+The positive-time exponent form avoids square-root derivative side conditions. -/
+noncomputable def rs25HeatCore (D t x : ℝ) : ℝ :=
+  Real.exp (-(1/2 : ℝ)*Real.log t) * Real.exp (-(1/(4*D*t))*x^2)
+
+theorem rs25_heat_space_dx (D t x : ℝ) :
+    HasDerivAt (fun y => rs25HeatCore D t y)
+      ((-2*(1/(4*D*t))*x)*rs25HeatCore D t x) x := by
+  have h := (rs25_gaussian_dx (1/(4*D*t)) x).const_mul
+    (Real.exp (-(1/2 : ℝ)*Real.log t))
+  convert h using 1
+  · unfold rs25HeatCore
+    ring
+
+theorem rs25_heat_space_dxx (D t x : ℝ) :
+    HasDerivAt (fun y => (-2*(1/(4*D*t))*y)*rs25HeatCore D t y)
+      ((4*(1/(4*D*t))^2*x^2-2*(1/(4*D*t)))*rs25HeatCore D t x) x := by
+  have h := (rs25_gaussian_dxx (1/(4*D*t)) x).const_mul
+    (Real.exp (-(1/2 : ℝ)*Real.log t))
+  convert h using 1
+  · funext y
+    unfold rs25HeatCore
+    ring
+  · unfold rs25HeatCore
+    ring
+
+theorem rs25_heat_core_dt (D t x : ℝ) (hD : 0 < D) (ht : 0 < t) :
+    HasDerivAt (fun u => rs25HeatCore D u x)
+      ((-1/(2*t)+x^2/(4*D*t^2))*rs25HeatCore D t x) t := by
+  have hn : (4*D*t : ℝ) ≠ 0 := by positivity
+  have hd : HasDerivAt (fun u : ℝ => 4*D*u) (4*D) t := by
+    simpa using (hasDerivAt_id t).const_mul (4*D)
+  have hq : HasDerivAt (fun u : ℝ => x^2/(4*D*u))
+      (-x^2*(4*D)/(4*D*t)^2) t := by
+    convert (hasDerivAt_const t (x^2)).div hd hn using 1 <;> ring
+  have hl := ((Real.hasDerivAt_log (ne_of_gt ht)).const_mul (-(1/2 : ℝ)))
+  have h := (hl.sub hq).exp
+  convert h using 1
+  · funext u
+    unfold rs25HeatCore
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  · unfold rs25HeatCore
+    rw [← Real.exp_add]
+    have he : -(1/2 : ℝ)*Real.log t+ -(1/(4*D*t))*x^2 =
+        -(1/2 : ℝ)*Real.log t-x^2/(4*D*t) := by ring
+    rw [he]
+    field_simp [ne_of_gt hD,ne_of_gt ht] <;> ring
+
+/-- Pointwise classical heat equation for the explicit core, expressed as
+actual first-time and second-space derivatives, not a symbolic residual. -/
+theorem rs25_heat_kernel_pointwise_pde (D t x : ℝ) (hD : 0 < D) (ht : 0 < t) :
+    deriv (fun u => rs25HeatCore D u x) t =
+      D*deriv (fun y => deriv (fun z => rs25HeatCore D t z) y) x := by
+  have hfun : (fun y => deriv (fun z => rs25HeatCore D t z) y) =
+      fun y => (-2*(1/(4*D*t))*y)*rs25HeatCore D t y := by
+    funext y
+    exact (rs25_heat_space_dx D t y).deriv
+  rw [(rs25_heat_core_dt D t x hD ht).deriv, hfun,
+      (rs25_heat_space_dxx D t x).deriv]
+  field_simp [ne_of_gt hD,ne_of_gt ht] <;> ring
+
+
+#print axioms rs25_heat_space_dx
+#print axioms rs25_heat_space_dxx
+#print axioms rs25_heat_core_dt
+#print axioms rs25_heat_kernel_pointwise_pde
+
 end SpacetimeResearch
