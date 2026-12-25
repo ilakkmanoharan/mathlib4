@@ -3603,7 +3603,7 @@ theorem rs33_product_difference_bound (a b c d A B C D : ℝ)
   rw [rs33_product_difference]
   calc
     |(a-c)*b+c*(b-d)| ≤ |(a-c)*b|+|c*(b-d)| := abs_add_le _ _
-    _ = |a-c|*|b|+|c|*|b-d| := by rw [abs_mul,abs_mul]
+    _ = |a-c| * |b| + |c| * |b-d| := by rw [abs_mul,abs_mul]
     _ ≤ A*B+C*D := add_le_add
       (mul_le_mul hac hb (abs_nonneg _) ((abs_nonneg _).trans hac))
       (mul_le_mul hc hbd (abs_nonneg _) ((abs_nonneg _).trans hc))
