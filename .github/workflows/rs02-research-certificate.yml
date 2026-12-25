@@ -233,6 +233,41 @@ jobs:
               "rs26_backreaction_floor",
               "rs26_backreaction_growth",
               "rs26_backreaction_unbounded",
+              "rs27_abs_quadratic",
+              "rs27_interaction_bound",
+              "rs27_potential_lower",
+              "rs27_potential_upper",
+              "rs27_potential_nonnegative",
+              "rs27_rational_derivative",
+              "rs27_force_expansion",
+              "rs27_force_remainder",
+              "rs27_energy_components",
+              "rs27_coercive_field_bound",
+              "rs27_coupled_continuity",
+              "rs27_friedmann_constraint",
+              "rs27_hubble_bound",
+              "rs27_reciprocal_hubble",
+              "rs27_hubble_lower",
+              "rs27_pressure_bound",
+              "rs27_young_cross",
+              "rs27_galerkin_diff_energy",
+              "rs27_tail_weight",
+              "rs27_tail_sum",
+              "rs27_tail_rate",
+              "rs27_mode_birth",
+              "rs27_birth_remainder",
+              "rs27_mode_energy_transfer",
+              "rs27_transfer_balance",
+              "rs27_transfer_positive",
+              "rs27_tt_cross_projection",
+              "rs27_tt_collinear_zero",
+              "rs27_tt_source",
+              "rs27_tensor_detuning",
+              "rs27_tensor_acceleration",
+              "rs27_schwarzschild_lapse",
+              "rs27_horizon_potential_bound",
+              "rs27_horizon_flux_nonnegative",
+              "rs27_trapping_margin",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -245,5 +280,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 195 declared theorem/definition axiom reports passed.")
+          print("All 230 declared theorem/definition axiom reports passed.")
           PY
