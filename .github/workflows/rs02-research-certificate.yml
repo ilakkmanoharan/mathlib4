@@ -275,6 +275,44 @@ jobs:
               "rs27_kretschmann_bound",
               "rs27_modal_transfer_initial",
               "rs27_tensor_collinear_project",
+              "rs28_pow5_factor",
+              "rs28_pow5_lipschitz",
+              "rs28_constraint_source_nonnegative",
+              "rs28_constraint_source_lipschitz",
+              "rs28_ball_self_map",
+              "rs28_two_ball_contraction",
+              "rs28_contraction_iteration",
+              "rs28_picard_residual",
+              "rs28_fixed_point_uniqueness",
+              "rs28_fixed_point_parameter_stability",
+              "rs28_puncture_ball",
+              "rs28_puncture_contraction",
+              "rs28_hamiltonian_reduction",
+              "rs28_initial_curvature_positive",
+              "rs28_conformal_metric_bounds",
+              "rs28_inverse_fourth_bound",
+              "rs28_curvature_upper",
+              "rs28_cosine_curvature",
+              "rs28_curvature_harmonic_nonzero",
+              "rs28_interaction_force_error",
+              "rs28_interaction_potential_difference",
+              "rs28_interaction_potential_cubic",
+              "rs28_scalar_harmonic",
+              "rs28_harmonic_robust",
+              "rs28_wave_energy_young",
+              "rs28_energy_stability_discrete",
+              "rs28_tt_cross_coefficient",
+              "rs28_tt_cubic_source",
+              "rs28_tidal_response",
+              "rs28_puncture_horizon_radius",
+              "rs28_puncture_horizon_areal",
+              "rs28_shell_mean_convex",
+              "rs28_shell_mass_gap",
+              "rs28_shell_mass_strict",
+              "rs28_shell_weight_bound",
+              "rs28_shell_weight_sum",
+              "rs28_area_mass_identity",
+              "rs28_dyadic_nonuniqueness",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -287,5 +325,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 237 declared theorem/definition axiom reports passed.")
+          print("All 275 declared theorem/definition axiom reports passed.")
           PY
