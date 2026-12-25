@@ -395,7 +395,7 @@ end SpacetimeResearch
 
 namespace SpacetimeResearch
 
-open MeasureTheory Set Filter Topology
+open Bundle Manifold MeasureTheory Set Filter Topology
 open scoped Manifold ENNReal ContDiff Topology Bundle
 
 /- RS-17: Native smooth-manifold Riemannian comparison. The weighted
@@ -506,7 +506,7 @@ continuum crossover. The circle spectral series itself is not assumed
 to have been differentiated or identified with a geometric Laplacian. -/
 theorem gaussian_heat_integral (t : ℝ) (ht : 0 < t) :
     (∫ x : ℝ, Real.exp (-(1/(4*t)) * x^2)) = Real.sqrt (4*Real.pi*t) := by
-  rw [Real.integral_gaussian]
+  rw [integral_gaussian]
   congr 1
   field_simp
   <;> ring
@@ -514,7 +514,8 @@ theorem gaussian_heat_integral (t : ℝ) (ht : 0 < t) :
 theorem plane_heat_dimension (C t : ℝ) (hC : 0 < C) (ht : 0 < t) :
     -2*t * deriv (fun s : ℝ => C/s) t / (C/t) = 2 := by
   have h : HasDerivAt (fun s : ℝ => C/s) (-C/t^2) t := by
-    convert (hasDerivAt_const t C).div (hasDerivAt_id t) (ne_of_gt ht) using 1 <;> ring
+    convert (hasDerivAt_const t C).div (hasDerivAt_id t) (ne_of_gt ht) using 1 <;>
+      first | rfl | (simp [id_eq] <;> ring)
   rw [h.deriv]
   field_simp
   <;> ring
@@ -524,7 +525,8 @@ theorem spectral_product_rule (P Q : ℝ → ℝ) (t p q : ℝ)
     (hP : 0 < P t) (hQ : 0 < Q t) :
     -2*t * deriv (fun s => P s * Q s) t / (P t * Q t) =
       -2*t*p/P t + -2*t*q/Q t := by
-  rw [(hp.mul hq).deriv]
+  have h : HasDerivAt (fun s => P s * Q s) (p*Q t + P t*q) t := hp.mul hq
+  rw [h.deriv]
   field_simp
   <;> ring
 
@@ -554,9 +556,19 @@ theorem conformal_causal_signs (q Ω : ℝ) (hΩ : 0 < Ω) :
     (Ω^2*q = 0 ↔ q = 0) := by
   have h : 0 < Ω^2 := by positivity
   constructor
-  · exact mul_nonpos_iff_of_pos_left h
+  · constructor
+    · intro he
+      by_contra! hn
+      exact (not_lt_of_ge he) (mul_pos h hn)
+    · intro hq
+      exact mul_nonpos_of_nonneg_of_nonpos h.le hq
   constructor
-  · exact mul_neg_iff_of_pos_left h
+  · constructor
+    · intro he
+      by_contra! hn
+      exact (not_lt_of_ge (mul_nonneg h.le hn)) he
+    · intro hq
+      exact mul_neg_of_pos_of_neg h hq
   · exact ⟨fun he => (mul_eq_zero.mp he).resolve_left (ne_of_gt h),
         fun he => by rw [he, mul_zero]⟩
 
@@ -611,7 +623,8 @@ theorem schwarzschild_lapse_deriv (m r : ℝ) (hr : 0 < r) :
     deriv (schwarzschildLapse m) r = 2*m/r^2 := by
   have h : HasDerivAt (fun s : ℝ => 1-2*m/s) (2*m/r^2) r := by
     convert (hasDerivAt_const r (1 : ℝ)).sub
-      ((hasDerivAt_const r (2*m)).div (hasDerivAt_id r) (ne_of_gt hr)) using 1 <;> ring
+      ((hasDerivAt_const r (2*m)).div (hasDerivAt_id r) (ne_of_gt hr)) using 1 <;>
+      first | rfl | (simp [id_eq] <;> ring)
   exact h.deriv
 
 theorem schwarzschild_horizon_root (m r : ℝ) (hr : 0 < r) :
@@ -665,6 +678,56 @@ theorem charged_photon_condition (m q r : ℝ) (hr : 0 < r) :
 theorem weak_lensing_mass_difference (m δ b : ℝ) (hb : 0 < b) :
     4*(m+δ)/b - 4*m/b = 4*δ/b := by
   ring
+
+
+/-- The quotient obtains its actual metric by transport along the fiber
+equivalence, and the quotient projection to the base is an isometry. -/
+theorem fiber_quotient_isometry {X Y : Type*} [MetricSpace X] (y₀ : Y) :
+    letI : MetricSpace (Quotient (fiberSetoid X Y)) := (fiberQuotientEquiv y₀).metricSpace
+    Isometry (fiberQuotientEquiv (X := X) y₀) := by
+  intro
+  exact Isometry.of_dist_eq (fun _ _ => rfl)
+
+/-- Compact metric spaces with vanishing uniform distortion under
+surjections converge in actual Gromov-Hausdorff distance. -/
+theorem gh_vanishing_distortion {P : ℕ → Type*} {X : Type*}
+    [∀ n, MetricSpace (P n)] [∀ n, CompactSpace (P n)] [∀ n, Nonempty (P n)]
+    [MetricSpace X] [CompactSpace X] [Nonempty X]
+    (f : ∀ n, P n → X) (hf : ∀ n, Function.Surjective (f n))
+    (ε : ℕ → ℝ) (he : Tendsto ε atTop (𝓝 0))
+    (h : ∀ n (p q : P n), |dist p q - dist (f n p) (f n q)| ≤ ε n) :
+    Tendsto (fun n => GromovHausdorff.ghDist (P n) X) atTop (𝓝 0) := by
+  have hz : Tendsto (fun n => ε n / 2) atTop (𝓝 0) := by
+    simpa only [zero_div] using he.div_const (2 : ℝ)
+  apply Metric.tendsto_atTop.2
+  intro δ hδ
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hz.eventually (gt_mem_nhds hδ))
+  refine ⟨N, fun n hn => ?_⟩
+  have hnon : 0 ≤ GromovHausdorff.ghDist (P n) X := by
+    unfold GromovHausdorff.ghDist
+    exact dist_nonneg
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg hnon]
+  exact lt_of_le_of_lt (gh_surjective_distortion (f n) (hf n) (ε n) (h n)) (hN n hn)
+
+/-- The exact infinite circle-mode heat trace, in the dimensionless
+parameter a = 4πt/L². The Gaussian Poisson formula is an actual Mathlib
+theorem, not an empirical approximation. -/
+noncomputable def thetaHeat (a : ℝ) : ℝ :=
+  ∑' n : ℤ, Real.exp (-Real.pi*a*(n : ℝ)^2)
+
+theorem theta_heat_inversion (a : ℝ) (ha : 0 < a) :
+    thetaHeat a = 1/a^(1/2 : ℝ) * thetaHeat (1/a) := by
+  unfold thetaHeat
+  rw [Real.tsum_exp_neg_mul_int_sq ha]
+  congr 1
+  apply tsum_congr
+  intro n
+  congr 1
+  ring
+
+#print axioms fiber_quotient_isometry
+#print axioms gh_vanishing_distortion
+#print axioms theta_heat_inversion
 
 #print axioms smooth_weighted_edist_comparison
 #print axioms smooth_weighted_edist_one
