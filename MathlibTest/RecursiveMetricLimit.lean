@@ -427,14 +427,18 @@ theorem smooth_weighted_edist_comparison (w : M → ℝ≥0∞) (x y : M)
     apply iInf_mono
     intro hγ
     rw [← lintegral_const_mul' c _ hct]
-    exact lintegral_mono (fun t => mul_le_mul_right' (hl (γ t)) _)
+    apply lintegral_mono
+    intro t
+    gcongr <;> exact hl (γ t)
   · simp_rw [ENNReal.mul_iInf_of_ne hC hCt]
     apply iInf_mono
     intro γ
     apply iInf_mono
     intro hγ
     rw [← lintegral_const_mul' C _ hCt]
-    exact lintegral_mono (fun t => mul_le_mul_right' (hu (γ t)) _)
+    apply lintegral_mono
+    intro t
+    gcongr <;> exact hu (γ t)
 
 theorem smooth_weighted_edist_one (x y : M) :
     smoothWeightedEDist I (fun _ : M => 1) x y = edist x y := by
@@ -685,8 +689,11 @@ equivalence, and the quotient projection to the base is an isometry. -/
 theorem fiber_quotient_isometry {X Y : Type*} [MetricSpace X] (y₀ : Y) :
     letI : MetricSpace (Quotient (fiberSetoid X Y)) := (fiberQuotientEquiv y₀).metricSpace
     Isometry (fiberQuotientEquiv (X := X) y₀) := by
-  intro
-  exact Isometry.of_dist_eq (fun _ _ => rfl)
+  letI : MetricSpace (Quotient (fiberSetoid X Y)) := (fiberQuotientEquiv y₀).metricSpace
+  change Isometry (fun q : Quotient (fiberSetoid X Y) => fiberQuotientEquiv y₀ q)
+  apply Isometry.of_dist_eq
+  intro x y
+  rfl
 
 /-- Compact metric spaces with vanishing uniform distortion under
 surjections converge in actual Gromov-Hausdorff distance. -/
@@ -718,12 +725,12 @@ noncomputable def thetaHeat (a : ℝ) : ℝ :=
 theorem theta_heat_inversion (a : ℝ) (ha : 0 < a) :
     thetaHeat a = 1/a^(1/2 : ℝ) * thetaHeat (1/a) := by
   unfold thetaHeat
-  rw [Real.tsum_exp_neg_mul_int_sq ha]
-  congr 1
-  apply tsum_congr
-  intro n
-  congr 1
-  ring
+  calc
+    _ = (1 : ℝ)/a^(1/2 : ℝ) * (∑' n : ℤ, Real.exp (-Real.pi/a*(n : ℝ)^2)) :=
+      Real.tsum_exp_neg_mul_int_sq ha
+    _ = _ := by
+      have he : -Real.pi/a = -Real.pi*(1/a) := by simp [div_eq_mul_inv]
+      rw [he]
 
 #print axioms fiber_quotient_isometry
 #print axioms gh_vanishing_distortion
