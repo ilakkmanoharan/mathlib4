@@ -148,6 +148,42 @@ jobs:
               "rs24_vaidya_curvature_nonnegative",
               "rs24_model_class_no_go",
               "rs24_comparator_witness",
+              "rs25_prox_complete_square",
+              "rs25_prox_minimizer",
+              "rs25_prox_unique",
+              "rs25_prox_contraction",
+              "rs25_resolvent_multiplier",
+              "rs25_heat_pde_ratios",
+              "rs25_gaussian_dx",
+              "rs25_gaussian_dxx",
+              "rs25_weight_pos",
+              "rs25_weight_normalized",
+              "rs25_point_source_ratio",
+              "rs25_derived_recursion",
+              "rs25_log_weight",
+              "rs25_log_second_difference",
+              "rs25_multiplicative_signature",
+              "rs25_scaled_signature",
+              "rs25_rs24_exact_weight",
+              "rs25_recursion_unique",
+              "rs25_parameter_recovery",
+              "rs25_shape_recovery",
+              "rs25_ou_variance_fixed",
+              "rs25_ou_variance_error",
+              "rs25_ou_composition_variance",
+              "rs25_sync_coupling",
+              "rs25_sync_coupling_contracts",
+              "rs25_affine_error_limit",
+              "rs25_normalization_inverse_error",
+              "rs25_detector_calibration",
+              "rs25_detector_uncertain_gain",
+              "rs25_detector_noise_bound",
+              "rs25_abs_sum",
+              "rs25_signature_residual_expansion",
+              "rs25_signature_noise_exclusion",
+              "rs25_einstein_profile_independence",
+              "rs25_einstein_nonunique_profile",
+              "rs25_nested_model_same_observation",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -160,5 +196,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 110 declared theorem/definition axiom reports passed.")
+          print("All 146 declared theorem/definition axiom reports passed.")
           PY
