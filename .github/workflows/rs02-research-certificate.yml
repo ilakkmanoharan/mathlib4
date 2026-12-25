@@ -229,6 +229,10 @@ jobs:
               "rs26_dyadic_strain_suppression",
               "rs26_snr_threshold",
               "rs26_nested_no_identification",
+              "rs26_backreaction_ratio",
+              "rs26_backreaction_floor",
+              "rs26_backreaction_growth",
+              "rs26_backreaction_unbounded",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -241,5 +245,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 191 declared theorem/definition axiom reports passed.")
+          print("All 195 declared theorem/definition axiom reports passed.")
           PY
