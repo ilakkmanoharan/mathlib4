@@ -196,14 +196,14 @@ theorem cumulative_ratio (a A : ℕ → ℝ)
           mul_le_mul_of_nonneg_left h₁ (Real.exp_pos _).le
         _ = Real.exp (A (m+1)-A n)*a (m+1) := by
           rw [← mul_assoc, ← Real.exp_add]
-          congr 2 <;> ring
+          congr 2; ring
     · calc
         a (m+1) ≤ Real.exp (A (m+1)-A m)*a m := h₂
         _ ≤ Real.exp (A (m+1)-A m)*(Real.exp (A m-A n)*a n) :=
           mul_le_mul_of_nonneg_left ih.2 (Real.exp_pos _).le
         _ = Real.exp (A (m+1)-A n)*a n := by
           rw [← mul_assoc, ← Real.exp_add]
-          congr 2 <;> ring
+          congr 2; ring
 
 /-- Summable logarithmic budgets imply a vanishing relative distortion and a
 nondegenerate limit. A is the cumulative perturbation budget, T its limit.
@@ -222,7 +222,7 @@ theorem recursive_metric_limit {X : Type*} (d : ℕ → X → X → ℝ)
         ((Real.exp (T-A n)-1)*Real.exp T)*d 0 x y) := by
   have hAT : ∀ n, A n ≤ T := by
     intro n
-    apply le_of_tendsto hA
+    apply ge_of_tendsto hA
     filter_upwards [eventually_ge_atTop n] with m hm
     exact hmono hm
   have hupper : ∀ n x y, d n x y ≤ Real.exp T*d 0 x y := by
@@ -251,7 +251,7 @@ theorem recursive_metric_limit {X : Type*} (d : ℕ → X → X → ℝ)
     linarith
   have bzero : Tendsto b atTop (𝓝 0) := by
     have ht : Tendsto (fun n => T-A n) atTop (𝓝 0) := by
-      simpa only [sub_self] using tendsto_const_nhds.sub hA
+      simpa only [sub_self] using (tendsto_const_nhds : Tendsto (fun _ : ℕ => T) atTop (𝓝 T)).sub hA
     simpa [b] using ht.rexp.sub ((tendsto_const_nhds : Tendsto (fun _ : ℕ => (1 : ℝ)) atTop (𝓝 1)))
   have hratio : ∀ n m x y, n ≤ m →
       d n x y ≤ (1+b n)*d m x y ∧ d m x y ≤ (1+b n)*d n x y := by
@@ -347,7 +347,10 @@ theorem two_mode_zero_scale : Tendsto twoModeDimension (𝓝 0) (𝓝 0) := by
     unfold twoModeDimension
     exact (continuous_const.mul (continuous_id.mul (Real.continuous_exp.comp continuous_neg))).div
       (continuous_const.add (Real.continuous_exp.comp continuous_neg)) (fun t => by positivity)
-  simpa [twoModeDimension] using (h.continuousAt : ContinuousAt twoModeDimension (0 : ℝ))
+  have ht : Tendsto twoModeDimension (𝓝 0) (𝓝 (twoModeDimension 0)) := h.continuousAt
+  have h0 : twoModeDimension 0 = 0 := by simp [twoModeDimension]
+  rw [h0] at ht
+  exact ht
 
 theorem two_mode_long_scale : Tendsto twoModeDimension atTop (𝓝 0) := by
   have hn : Tendsto (fun t : ℝ => t * Real.exp (-t)) atTop (𝓝 0) := by
@@ -356,7 +359,10 @@ theorem two_mode_long_scale : Tendsto twoModeDimension atTop (𝓝 0) := by
     simpa only [add_zero] using tendsto_const_nhds.add Real.tendsto_exp_neg_atTop_nhds_zero
   have ht : Tendsto (fun t : ℝ => 2 * (t * Real.exp (-t))) atTop (𝓝 0) := by
     simpa only [mul_zero] using hn.const_mul (2 : ℝ)
-  simpa [twoModeDimension] using ht.div hd (one_ne_zero : (1 : ℝ) ≠ 0)
+  have hh : Tendsto (fun t : ℝ => 2 * (t * Real.exp (-t)) / (1 + Real.exp (-t)))
+      atTop (𝓝 ((0 : ℝ) / 1)) := ht.div hd (one_ne_zero : (1 : ℝ) ≠ 0)
+  rw [zero_div] at hh
+  exact hh
 
 theorem two_mode_log_slope (t : ℝ) :
     -2*t * deriv (fun s : ℝ => 1 + Real.exp (-s)) t /
