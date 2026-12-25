@@ -111,6 +111,11 @@ jobs:
               "rs23_directional_redshift_distinguishes",
               "rs23_redshift_limit",
               "rs23_observational_nonidentifiability",
+              "rs23_finite_distortion_budget",
+              "rs23_kretschmann_polynomial",
+              "rs23_kretschmann_upper",
+              "rs23_redshift_parameter_identifiable",
+              "rs23_observable_limits_agree",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -123,5 +128,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 73 declared theorem/definition axiom reports passed.")
+          print("All 78 declared theorem/definition axiom reports passed.")
           PY
