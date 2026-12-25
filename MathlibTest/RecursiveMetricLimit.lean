@@ -1088,4 +1088,251 @@ theorem rs23_observable_limits_agree {S O : Type*} [TopologicalSpace S]
 #print axioms rs23_redshift_limit
 #print axioms rs23_observational_nonidentifiability
 
+/-! ## RS-24: observable recursive Einstein geometry
+Reduced algebra, finite mode coefficients, inverse stability and model-class
+identifiability. Tensor derivations and infinite Fourier analysis are separate
+analytical statements; these certificates do not formalize astronomical data. -/
+
+theorem rs24_pp_harmonic_laplacian (κ q b c x y : ℝ) :
+    (-κ*q^2+2*b+6*c*x)+(-κ*q^2-2*b-6*c*x) = -2*κ*q^2 := by ring
+
+theorem rs24_pp_ricci_residual (κ q b c x : ℝ) :
+    -(1/2 : ℝ)*((-κ*q^2+2*b+6*c*x)+(-κ*q^2-2*b-6*c*x)) = κ*q^2 := by ring
+
+theorem rs24_pp_null_scalar_energy (q z : ℝ) : 0 ≤ q^2*z^2 := by positivity
+
+theorem rs24_screen_tracefree (κ q b c x : ℝ) :
+    (-(1/2 : ℝ)*(-κ*q^2+2*b+6*c*x))+
+    (-(1/2 : ℝ)*(-κ*q^2-2*b-6*c*x)) = κ*q^2 := by ring
+
+theorem rs24_screen_inhomogeneous (c x x' b : ℝ) (hc : c ≠ 0) (hx : x ≠ x') :
+    b+3*c*x ≠ b+3*c*x' := by
+  intro h
+  have hprod : c*(x-x') = 0 := by linarith
+  exact hx (sub_eq_zero.mp ((mul_eq_zero.mp hprod).resolve_left hc))
+
+theorem rs24_tidal_amplitude_sq (b c x y : ℝ) :
+    (b+3*c*x)^2+(-3*c*y)^2 = b^2+6*b*c*x+9*c^2*(x^2+y^2) := by ring
+
+theorem rs24_dyadic_frequency_distinct (n : ℕ) : (2 : ℕ)^n < 2^(n+1) := by
+  rw [pow_succ]
+  have h : 0 < (2 : ℕ)^n := by positivity
+  omega
+
+/-- Exact rational dyadic coefficient c_n = (1/2)^(n(n+1)). -/
+noncomputable def rs24Weight (n : ℕ) : ℝ := (1/2 : ℝ)^(n*(n+1))
+
+theorem rs24_weight_positive (n : ℕ) : 0 < rs24Weight n := by
+  unfold rs24Weight
+  positivity
+
+theorem rs24_weight_recursion (n : ℕ) :
+    rs24Weight (n+1) = rs24Weight n * (1/2 : ℝ)^(2*n+2) := by
+  unfold rs24Weight
+  have h : (n+1)*(n+1+1) = n*(n+1)+(2*n+2) := by ring
+  rw [h, pow_add]
+
+theorem rs24_weight_ratio_bound (n : ℕ) :
+    rs24Weight (n+1) ≤ (1/4 : ℝ)*rs24Weight n := by
+  rw [rs24_weight_recursion]
+  have h : (1/2 : ℝ)^(2*n+2) ≤ (1/4 : ℝ) := by
+    rw [pow_add]
+    norm_num
+    have hp : (1/2 : ℝ)^(2*n) ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+    linarith
+  have hh := mul_le_mul_of_nonneg_left h (rs24_weight_positive n).le
+  linarith
+
+theorem rs24_geometric_sum (n : ℕ) :
+    (∑ k ∈ Finset.range n, (1/4 : ℝ)^k) = (4/3 : ℝ)*(1-(1/4 : ℝ)^n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih, pow_succ]
+    ring
+
+theorem rs24_weight_le_geometric (n : ℕ) : rs24Weight n ≤ (1/4 : ℝ)^n := by
+  induction n with
+  | zero => norm_num [rs24Weight]
+  | succ n ih =>
+    rw [pow_succ]
+    have h := mul_le_mul_of_nonneg_left ih (show (0 : ℝ) ≤ 1/4 by norm_num)
+    calc
+      rs24Weight (n+1) ≤ (1/4 : ℝ)*rs24Weight n := rs24_weight_ratio_bound n
+      _ ≤ (1/4 : ℝ)*(1/4 : ℝ)^n := h
+      _ = _ := by ring
+
+theorem rs24_total_weight_budget (n : ℕ) :
+    (∑ k ∈ Finset.range n, rs24Weight k) ≤ (4/3 : ℝ) := by
+  calc
+    (∑ k ∈ Finset.range n, rs24Weight k) ≤ ∑ k ∈ Finset.range n, (1/4 : ℝ)^k :=
+      Finset.sum_le_sum (fun k _ => rs24_weight_le_geometric k)
+    _ = (4/3 : ℝ)*(1-(1/4 : ℝ)^n) := rs24_geometric_sum n
+    _ ≤ _ := by nlinarith [show (0 : ℝ) ≤ (1/4 : ℝ)^n by positivity]
+
+theorem rs24_weight_tends_zero : Tendsto rs24Weight atTop (𝓝 0) := by
+  have hp : Tendsto (fun n : ℕ => (1/4 : ℝ)^n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  exact squeeze_zero (fun n => (rs24_weight_positive n).le) rs24_weight_le_geometric hp
+
+theorem rs24_finite_tail_budget (n m : ℕ) :
+    (∑ k ∈ Finset.range m, rs24Weight (n+k)) ≤
+      (4/3 : ℝ)*rs24Weight n*(1-(1/4 : ℝ)^m) := by
+  have hb (k : ℕ) : rs24Weight (n+k) ≤ rs24Weight n*(1/4 : ℝ)^k := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Nat.add_succ, pow_succ]
+      have h := mul_le_mul_of_nonneg_left ih (show (0 : ℝ) ≤ 1/4 by norm_num)
+      calc
+        rs24Weight (n+k+1) ≤ (1/4 : ℝ)*rs24Weight (n+k) := rs24_weight_ratio_bound _
+        _ ≤ (1/4 : ℝ)*(rs24Weight n*(1/4 : ℝ)^k) := h
+        _ = _ := by ring
+  calc
+    (∑ k ∈ Finset.range m, rs24Weight (n+k)) ≤
+        ∑ k ∈ Finset.range m, rs24Weight n*(1/4 : ℝ)^k :=
+      Finset.sum_le_sum (fun k _ => hb k)
+    _ = _ := by rw [← Finset.mul_sum, rs24_geometric_sum]; ring
+
+theorem rs24_pp_metric_error (b b' C x y : ℝ) (h : |b-b'| ≤ C) :
+    |(b-b')*(x^2-y^2)| ≤ C*(x^2+y^2) := by
+  have hxy : |x^2-y^2| ≤ x^2+y^2 := by
+    apply abs_le.mpr
+    constructor <;> nlinarith [sq_nonneg x, sq_nonneg y]
+  rw [abs_mul]
+  exact mul_le_mul h hxy (abs_nonneg _) ((abs_nonneg _).trans h)
+
+theorem rs24_jacobi_inverse (j d b : ℝ) (hj : j ≠ 0) (h : d=b*j) :
+    d/j=b := by rw [h]; field_simp
+
+theorem rs24_jacobi_coefficient (j₁ j₂ d₁ d₂ b h : ℝ) (h₁ : j₁ ≠ 0)
+    (h₂ : j₂ ≠ 0) (e₁ : d₁=(h+b)*j₁) (e₂ : d₂=(h-b)*j₂) :
+    (d₁/j₁-d₂/j₂)/2 = b := by
+  rw [rs24_jacobi_inverse j₁ d₁ (h+b) h₁ e₁,
+      rs24_jacobi_inverse j₂ d₂ (h-b) h₂ e₂]
+  ring
+
+theorem rs24_volterra_bound (E δ : ℝ) (hδ : δ < 1) (h : E ≤ δ*(1+E)) :
+    E ≤ δ/(1-δ) := by
+  apply (le_div_iff₀ (sub_pos.mpr hδ)).mpr
+  nlinarith
+
+theorem rs24_no_caustic_margin (E δ : ℝ) (hδ : δ < 1/2) (h : E ≤ δ*(1+E)) :
+    E < 1 := by
+  have he := rs24_volterra_bound E δ (by linarith) h
+  have hlt : δ/(1-δ) < 1 := (div_lt_iff₀ (by linarith)).mpr (by linarith)
+  exact he.trans_lt hlt
+
+/-- A selected coefficient is nonzero while every cutoff comparator has zero.
+The norm lower bound assumes the calibrated coefficient functional bound. -/
+theorem rs24_mode_separation (a dist C : ℝ) (hC : 0 < C)
+    (h : |a| ≤ C*dist) : |a|/C ≤ dist := by
+  apply (div_le_iff₀ hC).mpr
+  linarith
+
+theorem rs24_noise_discrimination (a e η : ℝ) (he : |e| ≤ η) (ha : η < |a|) :
+    a+e ≠ 0 := by
+  intro h
+  have h' : e = -a := by linarith
+  rw [h', abs_neg] at he
+  linarith
+
+theorem rs24_coefficient_noise_margin (a e η : ℝ) (he : |e| ≤ η) :
+    |a|-η ≤ |a+e| := by
+  have hh : |a| ≤ |a+e|+|e| := by
+    have h := abs_add (a+e) (-e)
+    simpa [abs_neg] using h
+  linarith
+
+theorem rs24_phaseless_noninjective (a : ℝ) (ha : a ≠ 0) :
+    a^2=(-a)^2 ∧ a ≠ -a := by
+  constructor
+  · ring
+  · intro h; apply ha; linarith
+
+theorem rs24_vaidya_flux_nonnegative (μ λ f : ℝ) (hμ : 0 ≤ μ)
+    (hλ : 0 ≤ λ) (hλ' : λ ≤ 3/4) (hf : |f| ≤ 4/3) :
+    0 ≤ μ*(1+λ*f) := by
+  have hf' : -(4/3 : ℝ) ≤ f := (abs_le.mp hf).1
+  have h := mul_le_mul_of_nonneg_left hf' hλ
+  apply mul_nonneg hμ
+  nlinarith
+
+theorem rs24_vaidya_horizon (m r : ℝ) (hr : 0 < r) :
+    1-2*m/r=0 ↔ r=2*m := by
+  constructor
+  · intro h
+    field_simp at h
+    linarith
+  · intro h
+    have hm : m ≠ 0 := by intro e; rw [e] at h; linarith
+    rw [h]
+    field_simp
+
+theorem rs24_vaidya_horizon_error (m m' E : ℝ) (h : |m-m'| ≤ E) :
+    |2*m-2*m'| ≤ 2*E := by
+  rw [show 2*m-2*m'=2*(m-m') by ring, abs_mul, show |(2 : ℝ)|=2 by norm_num]
+  linarith
+
+theorem rs24_vaidya_outgoing (m r : ℝ) (hr : 0 < r) :
+    (0 < (1-2*m/r)/2) ↔ 2*m < r := by
+  constructor
+  · intro h
+    have hh : 2*m/r < 1 := by linarith
+    have hh' := (div_lt_iff₀ hr).mp hh
+    linarith
+  · intro h
+    have hh : 2*m/r < 1 := (div_lt_iff₀ hr).mpr (by linarith)
+    linarith
+
+theorem rs24_vaidya_radial_difference (m m' r : ℝ) (hr : r ≠ 0) :
+    (1/2-m/r)-(1/2-m'/r) = (m'-m)/r := by ring
+
+theorem rs24_vaidya_curvature_nonnegative (m r : ℝ) :
+    0 ≤ 48*m^2/r^6 := by positivity
+
+/-- Model-class inclusion: no state-only observable separates the recursive
+state from every conventional state when the conventional class contains it. -/
+theorem rs24_model_class_no_go {S O : Type*} (F : S → O) (C : Set S) (s : S)
+    (hs : s ∈ C) : ¬ (∀ t ∈ C, F s ≠ F t) := by
+  intro h
+  exact h s hs rfl
+
+theorem rs24_comparator_witness {S O : Type*} (F : S → O) (C : Set S) (s : S)
+    (hs : s ∈ C) : ∃ t ∈ C, F s = F t := ⟨s,hs,rfl⟩
+
+
+#print axioms rs24_pp_harmonic_laplacian
+#print axioms rs24_pp_ricci_residual
+#print axioms rs24_pp_null_scalar_energy
+#print axioms rs24_screen_tracefree
+#print axioms rs24_screen_inhomogeneous
+#print axioms rs24_tidal_amplitude_sq
+#print axioms rs24_dyadic_frequency_distinct
+#print axioms rs24_weight_positive
+#print axioms rs24_weight_recursion
+#print axioms rs24_weight_ratio_bound
+#print axioms rs24_geometric_sum
+#print axioms rs24_weight_le_geometric
+#print axioms rs24_total_weight_budget
+#print axioms rs24_weight_tends_zero
+#print axioms rs24_finite_tail_budget
+#print axioms rs24_pp_metric_error
+#print axioms rs24_jacobi_inverse
+#print axioms rs24_jacobi_coefficient
+#print axioms rs24_volterra_bound
+#print axioms rs24_no_caustic_margin
+#print axioms rs24_mode_separation
+#print axioms rs24_noise_discrimination
+#print axioms rs24_coefficient_noise_margin
+#print axioms rs24_phaseless_noninjective
+#print axioms rs24_vaidya_flux_nonnegative
+#print axioms rs24_vaidya_horizon
+#print axioms rs24_vaidya_horizon_error
+#print axioms rs24_vaidya_outgoing
+#print axioms rs24_vaidya_radial_difference
+#print axioms rs24_vaidya_curvature_nonnegative
+#print axioms rs24_model_class_no_go
+#print axioms rs24_comparator_witness
+
 end SpacetimeResearch
