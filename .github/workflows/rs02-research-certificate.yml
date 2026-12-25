@@ -43,6 +43,21 @@ jobs:
           expected = [
               "limit_comparison", "metricKernel_limit", "limit_separation",
               "exists_metricKernel_of_relative_tail", "relative_tail_of_ratio",
+              "speed_of_quadratic_bound",
+              "curve_length_bound",
+              "path_infimum_bound",
+              "cumulative_ratio",
+              "recursive_metric_limit",
+              "uniform_on_bounded_pairs",
+              "hausdorff_stability",
+              "weighted_fiber_zero",
+              "weighted_fiber_limit",
+              "collapsed_fiber_iff",
+              "plane_line_dimension_drop",
+              "two_mode_positive",
+              "two_mode_zero_scale",
+              "two_mode_long_scale",
+              "two_mode_log_slope",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -55,5 +70,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All five declared theorem axiom reports passed.")
+          print("All twenty declared theorem axiom reports passed.")
           PY
