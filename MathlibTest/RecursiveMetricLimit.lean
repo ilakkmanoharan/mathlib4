@@ -1387,13 +1387,19 @@ theorem rs25_gaussian_dx (a x : ℝ) :
     HasDerivAt (fun y : ℝ => Real.exp (-a*y^2))
       ((-2*a*x)*Real.exp (-a*x^2)) x := by
   have h := (((hasDerivAt_id x).pow 2).const_mul (-a)).exp
-  convert h using 1 <;> ring
+  convert h using 1
+  · funext y
+    simp [Pi.pow_apply] <;> ring
+  · simp [Pi.pow_apply] <;> ring
 
 theorem rs25_gaussian_dxx (a x : ℝ) :
     HasDerivAt (fun y : ℝ => (-2*a*y)*Real.exp (-a*y^2))
       ((4*a^2*x^2-2*a)*Real.exp (-a*x^2)) x := by
   have h := ((hasDerivAt_id x).const_mul (-2*a)).mul (rs25_gaussian_dx a x)
-  convert h using 1 <;> ring
+  convert h using 1
+  · funext y
+    simp [Pi.mul_apply] <;> ring
+  · simp <;> ring
 
 noncomputable def rs25ScaleWeight (a s k : ℝ) : ℝ :=
   Real.exp (-a*(k^2+2*s*k))
@@ -1434,7 +1440,8 @@ theorem rs25_multiplicative_signature (a s k : ℝ) :
     rs25ScaleWeight a s (k+2)*rs25ScaleWeight a s k =
       Real.exp (-2*a)*rs25ScaleWeight a s (k+1)^2 := by
   unfold rs25ScaleWeight
-  rw [pow_two, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
+  simp only [pow_two]
+  rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
   congr 1
   ring
 
@@ -1450,7 +1457,7 @@ theorem rs25_rs24_exact_weight (k : ℕ) :
   unfold rs25ScaleWeight rs24Weight
   have h : -Real.log 2*((k : ℝ)^2+2*(1/2)*(k : ℝ)) =
       ((k*(k+1) : ℕ) : ℝ)*(-Real.log 2) := by push_cast; ring
-  rw [h, Real.exp_nat_mul, Real.exp_neg, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
+  rw [h, Real.exp_natCast_mul, Real.exp_neg, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
   norm_num
 
 theorem rs25_recursion_unique (a s : ℝ) (f : ℕ → ℝ)
@@ -1483,13 +1490,13 @@ theorem rs25_ou_composition_variance (D r s : ℝ) :
     s^2*(2*D*(1-r^2))+2*D*(1-s^2)=2*D*(1-(s*r)^2) := by ring
 
 theorem rs25_sync_coupling (r x y z : ℝ) :
-    |(r*x+z)-(r*y+z)|=|r|*|x-y| := by
+    |(r*x+z)-(r*y+z)| = |r| * |x-y| := by
   rw [show (r*x+z)-(r*y+z)=r*(x-y) by ring, abs_mul]
 
 theorem rs25_sync_coupling_contracts (r x y z : ℝ) (hr : |r| ≤ 1) :
     |(r*x+z)-(r*y+z)| ≤ |x-y| := by
   rw [rs25_sync_coupling]
-  nlinarith [mul_le_mul_of_nonneg_right hr (abs_nonneg (x-y))]
+  simpa using mul_le_mul_of_nonneg_right hr (abs_nonneg (x-y))
 
 theorem rs25_affine_error_limit (r d : ℝ) (hr : 0 ≤ r) (hr' : r < 1) :
     Tendsto (fun n : ℕ => r^n*d) atTop (𝓝 0) := by
