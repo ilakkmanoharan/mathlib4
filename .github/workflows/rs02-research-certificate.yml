@@ -12,20 +12,25 @@ permissions:
 jobs:
   check-rs02:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c
         with:
           build: false
           test: false
           lint: false
-          use-mathlib-cache: true
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Fetch upstream mathlib cache
+        shell: bash
+        run: lake exe cache get --repo=leanprover-community/mathlib4 Mathlib
       - name: Elaborate and inspect theorem axioms
         shell: bash
         run: |
           set -euo pipefail
           lean --version
+          lake build Mathlib
           lake env lean MathlibTest/RecursiveMetricLimit.lean 2>&1 | tee rs02-audit.log
           if grep -E 'sorryAx|declaration uses .sorry.' rs02-audit.log; then
             echo 'Unacceptable admitted proof detected'
@@ -44,6 +49,8 @@ jobs:
               p = r"SpacetimeResearch\." + re.escape(theorem) + r"' depends on axioms: \[([^\]]*)\]"
               hit = re.search(p, log)
               if not hit:
+                  if f"SpacetimeResearch.{theorem}\' does not depend on any axioms" in log:
+                      continue
                   raise SystemExit(f"Missing axiom report: {theorem}")
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
