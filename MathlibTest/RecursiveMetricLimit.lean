@@ -1693,7 +1693,7 @@ theorem rs26_clock_deriv (A t : ℝ) (ht : 0 < t) :
 
 theorem rs26_clock_second_deriv (A t : ℝ) (ht : 0 < t) :
     HasDerivAt (fun u : ℝ => A/u) (-A/t^2) t := by
-  convert (hasDerivAt_const t A).div (hasDerivAt_id t) (ne_of_gt ht) using 1 <;> (try simp) <;> ring
+  convert (hasDerivAt_const t A).div (hasDerivAt_id t) (ne_of_gt ht) using 1 <;> (try funext x) <;> (try simp [div_eq_mul_inv]) <;> ring
 
 theorem rs26_hubble_deriv (t : ℝ) (ht : 0 < t) :
     HasDerivAt (fun u : ℝ => 1/u) (-1/t^2) t := by
@@ -1869,7 +1869,9 @@ theorem rs26_relaxation_displacement (ε lam e v A : ℝ)
   have hp : 0 < (|e|-ε*lam*|A|)*(|e|+ε*lam*|A|) := by
     apply mul_pos (sub_pos.mpr (lt_of_not_ge hn))
     linarith [abs_nonneg e]
-  nlinarith [sq_abs e,sq_abs A]
+  have hs : |e|^2 ≤ (ε*lam*|A|)^2 := by
+    simpa only [mul_pow, sq_abs] using hsq
+  nlinarith only [hp,hs]
 
 theorem rs26_exponential_stability (L t e : ℝ) (hL : 0 ≤ L)
     (ht : 0 ≤ t) (he : 0 ≤ e) : e ≤ e*Real.exp (L*t) := by
@@ -1905,6 +1907,40 @@ theorem rs26_nested_no_identification {S O : Type*} (F : S → O)
     ∃ t ∈ C, F t=F s := ⟨s,h hs,rfl⟩
 
 
+theorem rs26_backreaction_ratio (κ F t lam y : ℝ) (hκ : κ ≠ 0) (ht : t ≠ 0) :
+    (((F/t^2)*lam*y^2/2)/(3/(κ*t^2))) = κ*F*lam*y^2/6 := by
+  field_simp [hκ,ht] <;> ring
+
+theorem rs26_backreaction_floor (κ F lam y c : ℝ) (hκ : 0 ≤ κ)
+    (hF : 0 ≤ F) (hl : 0 ≤ lam) (h : c^2 ≤ y^2) :
+    κ*F*lam*c^2/6 ≤ κ*F*lam*y^2/6 := by
+  have H := mul_le_mul_of_nonneg_left h (show 0 ≤ κ*F*lam by positivity)
+  linarith
+
+theorem rs26_backreaction_growth (γ τ : ℝ) (hg : 3 ≤ γ) (ht : 0 ≤ τ) :
+    Real.exp (γ*τ) ≤ Real.exp (γ*(γ-2)*τ) := by
+  apply Real.exp_le_exp.mpr
+  have h₁ : γ ≤ γ*(γ-2) := by
+    have h := mul_le_mul_of_nonneg_left (show (1:ℝ) ≤ γ-2 by linarith) (show 0 ≤ γ by linarith)
+    simpa using h
+  exact mul_le_mul_of_nonneg_right h₁ ht
+
+theorem rs26_backreaction_unbounded (c τ B : ℝ) (hc : 0 < c) (ht : 0 < τ)
+    (hB : 0 ≤ B) : ∃ γ : ℝ, 3 ≤ γ ∧ B < c*Real.exp (γ*(γ-2)*τ) := by
+  let γ := max 3 (Real.log (B/c+1)/τ)
+  have hg : 3 ≤ γ := le_max_left _ _
+  have hl : Real.log (B/c+1) ≤ γ*τ := (div_le_iff₀ ht).mp (le_max_right _ _)
+  have he := Real.exp_le_exp.mpr hl
+  rw [Real.exp_log (show 0 < B/c+1 by positivity)] at he
+  have hh := mul_le_mul_of_nonneg_left (he.trans (rs26_backreaction_growth γ τ hg ht.le)) hc.le
+  have hcalc : c*(B/c+1)=B+c := by field_simp [ne_of_gt hc] <;> ring
+  rw [hcalc] at hh
+  exact ⟨γ,hg,by linarith⟩
+
+#print axioms rs26_backreaction_ratio
+#print axioms rs26_backreaction_floor
+#print axioms rs26_backreaction_growth
+#print axioms rs26_backreaction_unbounded
 #print axioms rs26_positive_kinetic
 #print axioms rs26_nec_sum
 #print axioms rs26_flrw_energy_conditions
