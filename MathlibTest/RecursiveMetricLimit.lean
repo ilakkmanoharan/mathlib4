@@ -3301,4 +3301,233 @@ theorem rs31_scaled_radiation_energy (e a b : ℝ) :
 #print axioms rs31_matched_noise_separation
 #print axioms rs31_scaled_radiation_energy
 
+
+/-! RS-32: constraint Taylor coefficients, uniform remainder estimates,
+odd-amplitude extraction, and radiative error budgets. These are restricted
+algebraic/norm inequalities, not continuum Einstein or Bondi formalization. -/
+
+theorem rs32_potential_exact_remainder (e f g : ℝ) :
+    g*(e*f)^3/(1+(e*f)^2)-g*e^3*f^3 =
+      -g*e^5*f^5/(1+(e*f)^2) := by
+  have h : 1+(e*f)^2 ≠ 0 := by positivity
+  field_simp [h] <;> ring
+
+theorem rs32_potential_sign_symmetry (e f m g : ℝ) :
+    m*(-e*f)^2/2+(-g)*(-e*f)^3/(1+(-e*f)^2) =
+      m*(e*f)^2/2+g*(e*f)^3/(1+(e*f)^2) := by
+  ring_nf
+
+theorem rs32_quartic_polynomial_expansion (x : ℝ) :
+    (1+x)^5=1+5*x+10*x^2+10*x^3+5*x^4+x^5 := by ring
+
+theorem rs32_constraint_quartic_source (e a b c u v w : ℝ) :
+    (e^2*a+e^2*b+e^3*c)*(1+e^2*u+e^3*v+e^4*w) -
+      (e^2*(a+b)+e^3*c+e^4*((a+b)*u)) =
+      e^5*((a+b)*v+c*u+e*((a+b)*w+c*v)+e^2*c*w) := by ring
+
+theorem rs32_constraint_linearized_quartic_source (e a b c u v w : ℝ) :
+    e^2*a*(1+e^2*u+e^3*v+e^4*w) +
+      (e^2*b+e^3*c)*(1+5*(e^2*u+e^3*v+e^4*w)) -
+      (e^2*(a+b)+e^3*c+e^4*((a+5*b)*u)) =
+      e^5*((a+5*b)*v+5*c*u+e*((a+5*b)*w+5*c*v)+e^2*5*c*w) := by ring
+
+theorem rs32_residual_to_fixed_point (d r q : ℝ) (hq : q < 1)
+    (h : d ≤ q*d+r) : d ≤ r/(1-q) := by
+  apply (le_div_iff₀ (sub_pos.mpr hq)).mpr
+  nlinarith only [h]
+
+theorem rs32_half_contraction_residual (d r q : ℝ) (hd : 0 ≤ d)
+    (hq : q ≤ 1/2) (h : d ≤ q*d+r) : d ≤ 2*r := by
+  have hq' := mul_le_mul_of_nonneg_right hq hd
+  linarith
+
+theorem rs32_initial_mass_coeff_sign (a b : ℝ) (ha : 0 < a) (hb : 0 ≤ b) :
+    0 < a+b := by linarith
+
+theorem rs32_relative_smallness_obstruction (e c C k d M : ℝ)
+    (he : 0 < e) (hd : c*e ≤ d) (hM : M ≤ C*e^2) (hk : 0 ≤ k)
+    (hsmall : k*C*e < c) : ¬ d ≤ k*M := by
+  intro h
+  have h1 := mul_le_mul_of_nonneg_left hM hk
+  have h2 := mul_lt_mul_of_pos_right hsmall he
+  nlinarith only [hd,h,h1,h2]
+
+theorem rs32_higher_order_monotonic (e : ℝ) (he : 0 ≤ e) (h1 : e ≤ 1) :
+    e^5 ≤ e^4 := by
+  calc
+    e^5 = e^4*e := by ring
+    _ ≤ e^4*1 := mul_le_mul_of_nonneg_left h1 (by positivity)
+    _ = e^4 := by ring
+
+theorem rs32_taylor_odd_cancellation (e b a c r s : ℝ) :
+    (e^2*b+e^3*a+e^4*c+r)-(e^2*b-e^3*a+e^4*c+s) =
+      2*e^3*a+(r-s) := by ring
+
+theorem rs32_taylor_even_cancellation (e b a c r s : ℝ) :
+    ((e^2*b+e^3*a+e^4*c+r)+(e^2*b-e^3*a+e^4*c+s))/2 =
+      e^2*b+e^4*c+(r+s)/2 := by ring
+
+theorem rs32_odd_fifth_error (e a c r s : ℝ) (he : 0 ≤ e) (hc : 0 ≤ c)
+    (hr : |r| ≤ c*e^5) (hs : |s| ≤ c*e^5) :
+    |(2*e^3*a+(r-s))-2*e^3*a| ≤ 2*c*e^5 := by
+  have h : |r-s| ≤ |r|+|s| := by
+    simpa only [sub_eq_add_neg,abs_neg] using abs_add_le r (-s)
+  have hh : (2*e^3*a+(r-s))-2*e^3*a=r-s := by ring
+  rw [hh]
+  linarith
+
+theorem rs32_odd_fifth_nonzero (e a C r s : ℝ)
+    (he : 0 < e) (ha : 0 < |a|) (hc : 0 ≤ C)
+    (hsmall : C*e^2 ≤ |a|/2)
+    (hr : |r| ≤ C*e^5) (hs : |s| ≤ C*e^5) :
+    |a|*e^3 ≤ |2*e^3*a+(r-s)| := by
+  have hd : |r-s| ≤ |r|+|s| := by
+    simpa only [sub_eq_add_neg,abs_neg] using abs_add_le r (-s)
+  have h := abs_add_le (2*e^3*a+(r-s)) (-(r-s))
+  rw [abs_neg] at h
+  have hEq : (2*e^3*a+(r-s)) + -(r-s)=2*e^3*a := by ring
+  rw [hEq,abs_mul,abs_of_nonneg (show 0 ≤ 2*e^3 by positivity)] at h
+  have hmul := mul_le_mul_of_nonneg_right hsmall (show 0 ≤ 2*e^3 by positivity)
+  nlinarith only [hd,h,hmul,hr,hs]
+
+theorem rs32_power_cross_term (e a b c : ℝ) :
+    (e^2*b+e^3*a+e^4*c)^2-(e^2*b-e^3*a+e^4*c)^2 =
+      4*e^5*a*b+4*e^7*a*c := by ring
+
+theorem rs32_equal_power_counterexample (e a : ℝ) (he : e ≠ 0) (ha : a ≠ 0) :
+    (e^3*a)^2=(-e^3*a)^2 ∧ e^3*a ≠ -e^3*a := by
+  constructor
+  · ring
+  · intro h
+    have hz : e^3*a=0 := by linarith
+    exact (mul_ne_zero (pow_ne_zero _ he) ha) hz
+
+theorem rs32_orthogonal_power_counterexample (e a b : ℝ) :
+    (e^2*b)^2+(e^3*a)^2=(e^2*b)^2+(-e^3*a)^2 := by ring
+
+theorem rs32_time_delay_first_difference (e l m a : ℝ) :
+    e^2*(a-e^2*m*l)-e^2*a = -e^4*m*l := by ring
+
+theorem rs32_nonuniform_log_threshold (e m l : ℝ) (he : 0 < e)
+    (hm : 0 < m) (hl : l=1/(e^2*m)) : e^2*m*l=1 := by
+  rw [hl]
+  have h : e^2*m ≠ 0 := by positivity
+  field_simp
+
+theorem rs32_shift_phase_distance (a b θ : ℝ) :
+    (a*Real.cos θ-b*Real.sin θ-a)^2+
+    (a*Real.sin θ+b*Real.cos θ-b)^2 =
+      2*(a^2+b^2)*(1-Real.cos θ) := by
+  nlinarith only [Real.sin_sq_add_cos_sq θ,
+    congrArg (fun x : ℝ => a^2*x) (Real.sin_sq_add_cos_sq θ),
+    congrArg (fun x : ℝ => b^2*x) (Real.sin_sq_add_cos_sq θ)]
+
+theorem rs32_half_period_distance (a b : ℝ) :
+    (a*Real.cos Real.pi-b*Real.sin Real.pi-a)^2+
+    (a*Real.sin Real.pi+b*Real.cos Real.pi-b)^2=4*(a^2+b^2) := by
+  rw [rs32_shift_phase_distance, Real.cos_pi]
+  ring
+
+theorem rs32_uniform_tail_two_radius (a b c d E : ℝ)
+    (h1 : |a-b| ≤ E) (h2 : |b-c| ≤ E) (h3 : |c-d| ≤ E) :
+    |a-d| ≤ 3*E := by
+  have heq : a-d=(a-b)+(b-c)+(c-d) := by ring
+  rw [heq]
+  linarith [abs_add_le (a-b) (b-c), abs_add_le ((a-b)+(b-c)) (c-d)]
+
+theorem rs32_cutoff_balance (e T A B : ℝ) (he : 0 ≤ e) (hT : 0 < T)
+    (h : A*e^3 ≤ B*T) : A*e^3/T ≤ B := by
+  exact (div_le_iff₀ hT).mpr h
+
+theorem rs32_norm_fixed_point {E : Type*} [NormedAddCommGroup E]
+    (x y z : E) (q r : ℝ) (hq : q < 1)
+    (h1 : ‖x-y‖ ≤ q*‖x-z‖) (h2 : ‖y-z‖ ≤ r) :
+    ‖x-z‖ ≤ r/(1-q) := by
+  apply rs32_residual_to_fixed_point _ _ _ hq
+  have hEq : x-z=(x-y)+(y-z) := by abel
+  have h := norm_add_le (x-y) (y-z)
+  rw [← hEq] at h
+  linarith
+
+theorem rs32_norm_linear_map_tail {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (L : E →L[ℝ] F) (x y : E) (C : ℝ) (h : ‖x-y‖ ≤ C) :
+    ‖L x-L y‖ ≤ ‖L‖*C := by
+  rw [← map_sub]
+  exact (L.le_opNorm (x-y)).trans (mul_le_mul_of_nonneg_left h (norm_nonneg _))
+
+theorem rs32_norm_reverse_triangle {E : Type*} [NormedAddCommGroup E]
+    (a r : E) (R : ℝ) (h : ‖r‖ ≤ R) : ‖a‖ - R ≤ ‖a+r‖ := by
+  have ha : a=(a+r)+(-r) := by abel
+  have hh := norm_add_le (a+r) (-r)
+  rw [← ha,norm_neg] at hh
+  linarith
+
+theorem rs32_norm_odd_margin {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (a r s : E) (e C : ℝ) (he : 0 < e) (hC : 0 ≤ C)
+    (hsmall : C*e^2 ≤ ‖a‖/2) (hr : ‖r‖ ≤ C*e^5) (hs : ‖s‖ ≤ C*e^5) :
+    e^3*‖a‖ ≤ ‖(2*e^3) • a+(r-s)‖ := by
+  have hsub : ‖r-s‖ ≤ ‖r‖+‖s‖ := norm_sub_le _ _
+  have hsub' : ‖r-s‖ ≤ 2*C*e^5 := by linarith
+  have h := rs32_norm_reverse_triangle ((2*e^3) • a) (r-s) (2*C*e^5) hsub'
+  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ (2:ℝ)*e^3 by positivity)] at h
+  have hm := mul_le_mul_of_nonneg_right hsmall (show 0 ≤ 2*e^3 by positivity)
+  nlinarith only [h,hm]
+
+theorem rs32_norm_observation_disjoint {E : Type*} [NormedAddCommGroup E]
+    (a b r s : E) (σ : ℝ) (hr : ‖r‖ ≤ σ) (hs : ‖s‖ ≤ σ)
+    (hgap : 2*σ < ‖a-b‖) : a+r ≠ b+s := by
+  intro h
+  have heq : a-b=s-r := by
+    calc
+      a-b=(a+r)-(b+s)+(s-r) := by abel
+      _=s-r := by rw [h,sub_self,zero_add]
+  rw [heq] at hgap
+  linarith [norm_sub_le s r]
+
+theorem rs32_energy_gap_with_errors (x y r s : ℝ) (h : 0 ≤ x-y)
+    (hr : |r| ≤ (x-y)/4) (hs : |s| ≤ (x-y)/4) :
+    (x-y)/2 ≤ (x+r)-(y+s) := by
+  linarith [neg_abs_le r, le_abs_self s]
+
+theorem rs32_absolute_vs_relative_scale (e : ℝ) (he : 0 < e) (h : e < 1) :
+    e^2 < e := by nlinarith [mul_lt_mul_of_pos_left h he]
+
+theorem rs32_mixed_derivative_order (e u v w x y z : ℝ) :
+    (e*u+e^2*v+e^3*w)*(e*x+e^2*y+e^3*z) -
+      (e^2*u*x+e^3*(u*y+v*x)+e^4*(u*z+v*y+w*x)) =
+      e^5*(v*z+w*y)+e^6*w*z := by ring
+#print axioms rs32_potential_exact_remainder
+#print axioms rs32_potential_sign_symmetry
+#print axioms rs32_quartic_polynomial_expansion
+#print axioms rs32_constraint_quartic_source
+#print axioms rs32_constraint_linearized_quartic_source
+#print axioms rs32_residual_to_fixed_point
+#print axioms rs32_half_contraction_residual
+#print axioms rs32_initial_mass_coeff_sign
+#print axioms rs32_relative_smallness_obstruction
+#print axioms rs32_higher_order_monotonic
+#print axioms rs32_taylor_odd_cancellation
+#print axioms rs32_taylor_even_cancellation
+#print axioms rs32_odd_fifth_error
+#print axioms rs32_odd_fifth_nonzero
+#print axioms rs32_power_cross_term
+#print axioms rs32_equal_power_counterexample
+#print axioms rs32_orthogonal_power_counterexample
+#print axioms rs32_time_delay_first_difference
+#print axioms rs32_nonuniform_log_threshold
+#print axioms rs32_shift_phase_distance
+#print axioms rs32_half_period_distance
+#print axioms rs32_uniform_tail_two_radius
+#print axioms rs32_cutoff_balance
+#print axioms rs32_norm_fixed_point
+#print axioms rs32_norm_linear_map_tail
+#print axioms rs32_norm_reverse_triangle
+#print axioms rs32_norm_odd_margin
+#print axioms rs32_norm_observation_disjoint
+#print axioms rs32_energy_gap_with_errors
+#print axioms rs32_absolute_vs_relative_scale
+#print axioms rs32_mixed_derivative_order
+
 end SpacetimeResearch
