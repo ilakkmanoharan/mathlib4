@@ -1240,8 +1240,10 @@ theorem rs24_noise_discrimination (a e η : ℝ) (he : |e| ≤ η) (ha : η < |a
 theorem rs24_coefficient_noise_margin (a e η : ℝ) (he : |e| ≤ η) :
     |a|-η ≤ |a+e| := by
   have hh : |a| ≤ |a+e|+|e| := by
-    have h := abs_add (a+e) (-e)
-    simpa [abs_neg] using h
+    apply abs_le.mpr
+    constructor
+    · linarith [neg_le_abs (a+e), le_abs_self e]
+    · linarith [le_abs_self (a+e), neg_le_abs e]
   linarith
 
 theorem rs24_phaseless_noninjective (a : ℝ) (ha : a ≠ 0) :
@@ -1250,11 +1252,11 @@ theorem rs24_phaseless_noninjective (a : ℝ) (ha : a ≠ 0) :
   · ring
   · intro h; apply ha; linarith
 
-theorem rs24_vaidya_flux_nonnegative (μ λ f : ℝ) (hμ : 0 ≤ μ)
-    (hλ : 0 ≤ λ) (hλ' : λ ≤ 3/4) (hf : |f| ≤ 4/3) :
-    0 ≤ μ*(1+λ*f) := by
+theorem rs24_vaidya_flux_nonnegative (μ lam f : ℝ) (hμ : 0 ≤ μ)
+    (hlam : 0 ≤ lam) (hlam' : lam ≤ 3/4) (hf : |f| ≤ 4/3) :
+    0 ≤ μ*(1+lam*f) := by
   have hf' : -(4/3 : ℝ) ≤ f := (abs_le.mp hf).1
-  have h := mul_le_mul_of_nonneg_left hf' hλ
+  have h := mul_le_mul_of_nonneg_left hf' hlam
   apply mul_nonneg hμ
   nlinarith
 
@@ -1268,6 +1270,7 @@ theorem rs24_vaidya_horizon (m r : ℝ) (hr : 0 < r) :
     have hm : m ≠ 0 := by intro e; rw [e] at h; linarith
     rw [h]
     field_simp
+    <;> ring
 
 theorem rs24_vaidya_horizon_error (m m' E : ℝ) (h : |m-m'| ≤ E) :
     |2*m-2*m'| ≤ 2*E := by
