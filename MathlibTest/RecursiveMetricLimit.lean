@@ -771,3 +771,266 @@ theorem theta_heat_inversion (a : ℝ) (ha : 0 < a) :
 #print axioms weak_lensing_mass_difference
 
 end SpacetimeResearch
+
+
+namespace SpacetimeResearch
+
+open Filter Topology
+
+/- RS-23: Einstein–massless-scalar Kasner family on a flat three-torus.
+These certificates check the recursive parameter, diagonal component
+identities, distortion and causal margins, heat trace identities and
+principal-direction redshift. The tensor calculation and global causal
+geometry are derived analytically in RS-23.md. -/
+
+/-- A nonconstant dyadic recursive anisotropy with nonzero limit. -/
+noncomputable def scalarKasnerParameter (n : ℕ) : ℝ :=
+  1/6 + (1/12)*(1/2 : ℝ)^n
+
+theorem rs23_parameter_bounds (n : ℕ) :
+    (1/6 : ℝ) ≤ scalarKasnerParameter n ∧ scalarKasnerParameter n ≤ 1/4 := by
+  have hp : 0 ≤ (1/2 : ℝ)^n := pow_nonneg (by norm_num) _
+  have hq : (1/2 : ℝ)^n ≤ 1 := by
+    induction n with
+    | zero => norm_num
+    | succ n ih =>
+      rw [pow_succ]
+      linarith
+  unfold scalarKasnerParameter
+  constructor <;> linarith
+
+theorem rs23_parameter_recursion (n : ℕ) :
+    scalarKasnerParameter (n+1) - 1/6 =
+      (scalarKasnerParameter n - 1/6)/2 := by
+  unfold scalarKasnerParameter
+  rw [pow_succ]
+  ring
+
+theorem rs23_parameter_budget (n : ℕ) :
+    |scalarKasnerParameter (n+1) - scalarKasnerParameter n| =
+      (1/24 : ℝ)*(1/2 : ℝ)^n := by
+  unfold scalarKasnerParameter
+  rw [pow_succ]
+  have h : (1/6 + 1/12 * ((1/2 : ℝ)^n * (1/2))) -
+      (1/6 + 1/12*(1/2 : ℝ)^n) = -(1/24*(1/2 : ℝ)^n) := by ring
+  rw [h, abs_neg, abs_of_nonneg (by positivity)]
+
+theorem rs23_parameter_limit :
+    Tendsto scalarKasnerParameter atTop (𝓝 (1/6 : ℝ)) := by
+  have hp : Tendsto (fun n : ℕ => (1/2 : ℝ)^n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have h := ((hp.const_mul (1/12 : ℝ))).const_add (1/6 : ℝ)
+  simpa [scalarKasnerParameter] using h
+
+theorem rs23_parameter_tail (n : ℕ) :
+    |scalarKasnerParameter n - (1/6 : ℝ)| = (1/12)*(1/2 : ℝ)^n := by
+  unfold scalarKasnerParameter
+  rw [show (1/6 + 1/12*(1/2 : ℝ)^n - 1/6 : ℝ) = 1/12*(1/2 : ℝ)^n by ring]
+  exact abs_of_nonneg (by positivity)
+
+/-- Same massless scalar theory at all stages, different initial data.
+κ is the positive gravitational coupling; scalar amplitude Q. -/
+noncomputable def scalarKasnerAmplitude (κ s : ℝ) : ℝ :=
+  Real.sqrt ((2/3 - 2*s^2)/κ)
+
+theorem rs23_scalar_amplitude_sq (κ s : ℝ) (hκ : 0 < κ)
+    (hs₀ : (1/6 : ℝ) ≤ s) (hs₁ : s ≤ 1/4) :
+    κ * scalarKasnerAmplitude κ s ^ 2 = 2/3 - 2*s^2 := by
+  have hs : s^2 ≤ (1/16 : ℝ) := by
+    have h := mul_nonneg (sub_nonneg.mpr hs₁) (show 0 ≤ 1/4+s by linarith)
+    nlinarith
+  have hn : 0 ≤ (2/3 - 2*s^2)/κ := div_nonneg (by linarith) hκ.le
+  unfold scalarKasnerAmplitude
+  rw [Real.sq_sqrt hn]
+  field_simp
+
+theorem rs23_kasner_constraints (κ s : ℝ) (hκ : 0 < κ)
+    (hs₀ : (1/6 : ℝ) ≤ s) (hs₁ : s ≤ 1/4) :
+    ((1/3+s)+(1/3-s)+1/3 : ℝ) = 1 ∧
+    (1/3+s)^2+(1/3-s)^2+(1/3)^2+κ*scalarKasnerAmplitude κ s^2 = 1 := by
+  constructor
+  · ring
+  · rw [rs23_scalar_amplitude_sq κ s hκ hs₀ hs₁]
+    ring
+
+theorem rs23_exponent_bounds (s : ℝ) (hs₀ : (1/6 : ℝ) ≤ s) (hs₁ : s ≤ 1/4) :
+    (0 < 1/3+s ∧ 1/3+s < 1) ∧
+    (0 < 1/3-s ∧ 1/3-s < 1) ∧
+    (0 < (1/3 : ℝ) ∧ (1/3 : ℝ) < 1) := by
+  constructor <;> constructor <;> try constructor <;> linarith
+
+/-- Reduced trace-reversed Einstein equations R_ab=κ ∂aφ∂bφ.
+The formulas for Ricci components are from the diagonal Bianchi I
+coordinate calculation, not a bundled curvature tensor construction. -/
+theorem rs23_ricci_components (κ s t : ℝ) (hκ : 0 < κ) (ht : 0 < t)
+    (hs₀ : (1/6 : ℝ) ≤ s) (hs₁ : s ≤ 1/4) :
+    (((1/3+s)+(1/3-s)+1/3) -
+      ((1/3+s)^2+(1/3-s)^2+(1/3)^2))/t^2 =
+      κ*(scalarKasnerAmplitude κ s/t)^2 ∧
+    (∀ p : ℝ, p*(((1/3+s)+(1/3-s)+1/3)-1)/t^2 = 0) := by
+  obtain ⟨h₁,h₂⟩ := rs23_kasner_constraints κ s hκ hs₀ hs₁
+  constructor
+  · rw [h₁]
+    have h : 1 - ((1/3+s)^2+(1/3-s)^2+(1/3)^2) =
+        κ*scalarKasnerAmplitude κ s^2 := by linarith
+    rw [h]
+    ring
+  · intro p
+    rw [h₁]
+    ring
+
+theorem rs23_scalar_derivative (A t : ℝ) (ht : 0 < t) :
+    HasDerivAt (fun x : ℝ => A*Real.log x) (A/t) t := by
+  simpa [div_eq_mul_inv] using (Real.hasDerivAt_log (ne_of_gt ht)).const_mul A
+
+theorem rs23_scalar_second_derivative (A t : ℝ) (ht : 0 < t) :
+    HasDerivAt (fun x : ℝ => A/x) (-A/t^2) t := by
+  convert (hasDerivAt_const t A).div (hasDerivAt_id t) (ne_of_gt ht) using 1 <;>
+    first | rfl | (simp [id_eq] <;> ring)
+
+theorem rs23_scalar_wave_residual (A s t : ℝ) (ht : 0 < t) :
+    -A/t^2 + (((1/3+s)+(1/3-s)+1/3)/t)*(A/t) = 0 := by
+  field_simp
+  <;> ring
+
+theorem rs23_stiff_energy_conditions (A t : ℝ) (ht : 0 < t) :
+    0 ≤ A^2/(2*t^2) ∧ 0 ≤ A^2/(2*t^2)+A^2/(2*t^2) := by
+  constructor <;> positivity
+
+theorem rs23_null_energy (A t v : ℝ) :
+    0 ≤ (A/t*v)^2 := sq_nonneg _
+
+/-- Explicit control of orthonormal Riemann components, given their
+standard diagonal Bianchi I formulas. -/
+theorem rs23_curvature_bound (p q t : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1)
+    (hq : 0 ≤ q) (hq' : q ≤ 1) (ht : 0 < t) :
+    |p*(p-1)/t^2| ≤ 1/t^2 ∧ |p*q/t^2| ≤ 1/t^2 := by
+  have hden : 0 < t^2 := by positivity
+  constructor
+  · rw [abs_div, abs_of_nonneg hden.le]
+    apply div_le_div_of_nonneg_right _ hden.le
+    apply abs_le.mpr
+    constructor
+    · nlinarith [sq_nonneg p]
+    · nlinarith [mul_nonneg hp (sub_nonneg.mpr hp')]
+  · rw [abs_div, abs_of_nonneg hden.le, abs_of_nonneg (mul_nonneg hp hq)]
+    apply div_le_div_of_nonneg_right _ hden.le
+    exact (mul_le_mul_of_nonneg_right hp' hq).trans (by simpa using hq')
+
+/-- Relative scale factors for exponents differing by at most δ.
+z = log(t/t₀); B is its uniform bound on a positive-time slab. -/
+theorem rs23_exponential_distortion (p q z δ B : ℝ)
+    (hδ : |q-p| ≤ δ) (hB : |z| ≤ B) :
+    Real.exp (-δ*B)*Real.exp (p*z) ≤ Real.exp (q*z) ∧
+      Real.exp (q*z) ≤ Real.exp (δ*B)*Real.exp (p*z) := by
+  have hδ₀ : 0 ≤ δ := (abs_nonneg _).trans hδ
+  have hB₀ : 0 ≤ B := (abs_nonneg _).trans hB
+  have habs : |(q-p)*z| ≤ δ*B := by
+    rw [abs_mul]
+    exact mul_le_mul hδ hB (abs_nonneg _) hδ₀
+  obtain ⟨hl,hu⟩ := abs_le.mp habs
+  constructor
+  · rw [← Real.exp_add]
+    apply Real.exp_le_exp.mpr
+    nlinarith
+  · rw [← Real.exp_add]
+    apply Real.exp_le_exp.mpr
+    nlinarith
+
+/-- Positive spatial quadratic energies inherit component bounds. -/
+theorem rs23_spatial_quadratic_bound (a b c a' b' c' K x y z : ℝ)
+    (ha : a' ≤ K*a) (hb : b' ≤ K*b) (hc : c' ≤ K*c) :
+    a'*x^2+b'*y^2+c'*z^2 ≤ K*(a*x^2+b*y^2+c*z^2) := by
+  have h₁ := mul_le_mul_of_nonneg_right ha (sq_nonneg x)
+  have h₂ := mul_le_mul_of_nonneg_right hb (sq_nonneg y)
+  have h₃ := mul_le_mul_of_nonneg_right hc (sq_nonneg z)
+  nlinarith
+
+/-- A strict timelike margin survives a sufficiently small spatial
+distortion. No claim of equality of all causal cones. -/
+theorem rs23_timelike_margin (S S' K α τ : ℝ) (hK : 0 ≤ K)
+    (hS : S ≤ α*τ^2) (hS' : S' ≤ K*S) (hm : K*α < 1)
+    (hτ : τ ≠ 0) : -τ^2+S' < 0 := by
+  have h₁ := mul_le_mul_of_nonneg_left hS hK
+  have h₂ : 0 < (1-K*α)*τ^2 := mul_pos (sub_pos.mpr hm) (sq_pos_of_ne_zero hτ)
+  nlinarith
+
+/-- The scalar curvature is a nonconstant invariant at the same
+expansion time for distinct positive anisotropy parameters. -/
+theorem rs23_scalar_curvature_strict (s s' t : ℝ)
+    (hs : 0 ≤ s) (hss : s < s') (ht : 0 < t) :
+    -(2/3-2*s^2)/t^2 < -(2/3-2*s'^2)/t^2 := by
+  apply div_lt_div_of_pos_right _ (by positivity)
+  have h := mul_pos (sub_pos.mpr hss) (show 0 < s'+s by linarith)
+  nlinarith
+
+/-- Positive heat trace for the separable torus is represented by
+the product of the three exact circle-mode traces. This identity
+uses existing Gaussian Poisson inversion for each factor. -/
+noncomputable def rectangularTheta (a b c : ℝ) : ℝ :=
+  thetaHeat a*thetaHeat b*thetaHeat c
+
+theorem rs23_torus_heat_inversion (a b c : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
+    rectangularTheta a b c =
+      (1/a^(1/2 : ℝ))*(1/b^(1/2 : ℝ))*(1/c^(1/2 : ℝ))*
+      rectangularTheta (1/a) (1/b) (1/c) := by
+  unfold rectangularTheta
+  rw [theta_heat_inversion a ha, theta_heat_inversion b hb, theta_heat_inversion c hc]
+  ring
+
+theorem rs23_three_scale_limit {ι : Type*} {l : Filter ι}
+    (f g h : ι → ℝ) (a b c : ℝ) (hf : Tendsto f l (𝓝 a))
+    (hg : Tendsto g l (𝓝 b)) (hh : Tendsto h l (𝓝 c)) :
+    Tendsto (fun i => f i+g i+h i) l (𝓝 (a+b+c)) :=
+  (hf.add hg).add hh
+
+/-- Principal-direction photon frequency ratios, assuming the exact
+Killing-momentum redshift formula obtained analytically. -/
+theorem rs23_directional_log_redshift (s R : ℝ) :
+    Real.log (Real.exp ((1/3+s)*Real.log R) /
+      Real.exp ((1/3-s)*Real.log R)) = 2*s*Real.log R := by
+  rw [Real.log_div (Real.exp_ne_zero _) (Real.exp_ne_zero _), Real.log_exp, Real.log_exp]
+  ring
+
+theorem rs23_directional_redshift_distinguishes (s R : ℝ) (hs : 0 < s) (hR : 1 < R) :
+    Real.exp ((1/3-s)*Real.log R) < Real.exp ((1/3+s)*Real.log R) := by
+  apply Real.exp_lt_exp.mpr
+  nlinarith [mul_pos hs (Real.log_pos hR)]
+
+theorem rs23_redshift_limit (R : ℝ) :
+    Tendsto (fun n => 2 * scalarKasnerParameter n * Real.log R) atTop
+      (𝓝 (2*(1/6 : ℝ)*Real.log R)) :=
+  (rs23_parameter_limit.const_mul (2 : ℝ)).mul_const (Real.log R)
+
+/-- Identical limit geometry/matter cannot be distinguished by a
+deterministic observable of that state alone. -/
+theorem rs23_observational_nonidentifiability {S O : Type*} (F : S → O)
+    (x y : S) (h : x = y) : F x = F y := congrArg F h
+
+#print axioms rs23_parameter_bounds
+#print axioms rs23_parameter_recursion
+#print axioms rs23_parameter_budget
+#print axioms rs23_parameter_limit
+#print axioms rs23_parameter_tail
+#print axioms rs23_scalar_amplitude_sq
+#print axioms rs23_kasner_constraints
+#print axioms rs23_exponent_bounds
+#print axioms rs23_ricci_components
+#print axioms rs23_scalar_derivative
+#print axioms rs23_scalar_second_derivative
+#print axioms rs23_scalar_wave_residual
+#print axioms rs23_stiff_energy_conditions
+#print axioms rs23_null_energy
+#print axioms rs23_curvature_bound
+#print axioms rs23_exponential_distortion
+#print axioms rs23_spatial_quadratic_bound
+#print axioms rs23_timelike_margin
+#print axioms rs23_scalar_curvature_strict
+#print axioms rs23_torus_heat_inversion
+#print axioms rs23_three_scale_limit
+#print axioms rs23_directional_log_redshift
+#print axioms rs23_directional_redshift_distinguishes
+#print axioms rs23_redshift_limit
+#print axioms rs23_observational_nonidentifiability
+
+end SpacetimeResearch
