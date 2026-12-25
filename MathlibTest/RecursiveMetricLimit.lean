@@ -2282,4 +2282,304 @@ theorem rs26_backreaction_unbounded (c τ B : ℝ) (hc : 0 < c) (ht : 0 < τ)
 #print axioms rs26_snr_threshold
 #print axioms rs26_nested_no_identification
 
+/-! RS-28: conformal constraint contraction, inhomogeneous curvature,
+local stability reductions, and puncture horizon identities.
+Restricted arithmetic and iteration certificates, not a full spacetime PDE proof. -/
+
+theorem rs28_pow5_factor (x y : ℝ) :
+    x^5-y^5=(x-y)*(x^4+x^3*y+x^2*y^2+x*y^3+y^4) := by ring
+
+theorem rs28_pow5_lipschitz (x y B : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (hxb : x ≤ B) (hyb : y ≤ B) :
+    |x^5-y^5| ≤ 5*B^4*|x-y| := by
+  have hb : 0 ≤ B := hx.trans hxb
+  have hs : 0 ≤ x^4+x^3*y+x^2*y^2+x*y^3+y^4 := by positivity
+  have h1 : x^4 ≤ B^4 := by gcongr
+  have h2 : x^3*y ≤ B^3*B := by gcongr
+  have h3 : x^2*y^2 ≤ B^2*B^2 := by gcongr
+  have h4 : x*y^3 ≤ B*B^3 := by gcongr
+  have h5 : y^4 ≤ B^4 := by gcongr
+  have hsum : x^4+x^3*y+x^2*y^2+x*y^3+y^4 ≤ 5*B^4 := by nlinarith only [h1,h2,h3,h4,h5]
+  rw [rs28_pow5_factor, abs_mul, abs_of_nonneg hs]
+  calc
+    |x-y|*(x^4+x^3*y+x^2*y^2+x*y^3+y^4) ≤ |x-y|*(5*B^4) :=
+      mul_le_mul_of_nonneg_left hsum (abs_nonneg _)
+    _ = _ := by ring
+
+theorem rs28_constraint_source_nonnegative (A B x : ℝ)
+    (hA : 0 ≤ A) (hB : 0 ≤ B) (hx : 0 ≤ x) :
+    0 ≤ A*x+B*x^5 := by positivity
+
+theorem rs28_constraint_source_lipschitz (A B x y U : ℝ)
+    (ha : 0 ≤ A) (hb : 0 ≤ B) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (hxu : x ≤ U) (hyu : y ≤ U) :
+    |(A*x+B*x^5)-(A*y+B*y^5)| ≤ (A+5*B*U^4)*|x-y| := by
+  have h : (A*x+B*x^5)-(A*y+B*y^5)=A*(x-y)+B*(x^5-y^5) := by ring
+  rw [h]
+  calc
+    |A*(x-y)+B*(x^5-y^5)| ≤ |A*(x-y)|+|B*(x^5-y^5)| := abs_add_le _ _
+    _ = A*|x-y|+B*|x^5-y^5| := by rw [abs_mul,abs_mul,abs_of_nonneg ha,abs_of_nonneg hb]
+    _ ≤ A*|x-y|+B*(5*U^4*|x-y|) := by
+      exact add_le_add_left (mul_le_mul_of_nonneg_left (rs28_pow5_lipschitz x y U hx hy hxu hyu) hb) _
+    _ = _ := by ring
+
+theorem rs28_ball_self_map (α β u : ℝ) (ha : 0 ≤ α) (hb : 0 ≤ β)
+    (hu : 0 ≤ u) (hupper : u ≤ 2) (hsmall : 2*α+32*β ≤ 1) :
+    1 ≤ 1+α*u+β*u^5 ∧ 1+α*u+β*u^5 ≤ 2 := by
+  have h1 := mul_le_mul_of_nonneg_left hupper ha
+  have hp : u^5 ≤ (2:ℝ)^5 := by gcongr
+  have h2 := mul_le_mul_of_nonneg_left hp hb
+  constructor
+  · have h3 : 0 ≤ α*u := by positivity
+    have h4 : 0 ≤ β*u^5 := by positivity
+    linarith
+  · norm_num at h2
+    linarith
+
+theorem rs28_two_ball_contraction (α β : ℝ) (ha : 0 ≤ α) (hb : 0 ≤ β)
+    (h : α+80*β < 1) : 0 ≤ α+80*β ∧ α+80*β < 1 := by
+  exact ⟨by positivity,h⟩
+
+theorem rs28_contraction_iteration (q : ℝ) (hq : 0 ≤ q) (d : ℕ → ℝ)
+    (hd : ∀ n, d (n+1) ≤ q*d n) :
+    ∀ n, d n ≤ q^n*d 0 := by
+  intro n
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc
+      d (n+1) ≤ q*d n := hd n
+      _ ≤ q*(q^n*d 0) := mul_le_mul_of_nonneg_left ih hq
+      _ = q^(n+1)*d 0 := by rw [pow_succ]; ring
+
+theorem rs28_picard_residual (q d r : ℝ) (hq : q < 1) (h : d ≤ q*d+r) :
+    d ≤ r/(1-q) := by
+  apply (le_div_iff₀ (sub_pos.mpr hq)).mpr
+  linarith
+
+theorem rs28_fixed_point_uniqueness (q d : ℝ) (hd : 0 ≤ d)
+    (hq : q < 1) (h : d ≤ q*d) : d=0 := by
+  have h1 := rs28_picard_residual q d 0 hq (by linarith)
+  simp at h1
+  exact le_antisymm h1 hd
+
+theorem rs28_fixed_point_parameter_stability (q d A B C : ℝ)
+    (hq : q < 1) (h : d ≤ q*d+C*(2*A+32*B)) :
+    d ≤ C*(2*A+32*B)/(1-q) :=
+  rs28_picard_residual q d _ hq h
+
+theorem rs28_puncture_ball (A B P u : ℝ)
+    (ha : 0 ≤ A) (hb : 0 ≤ B) (hp : 0 ≤ P) (hu : 0 ≤ u) (hh : u ≤ P+1)
+    (hsmall : A*(P+1)+B*(P+1)^5 ≤ 1) :
+    0 ≤ A*u+B*u^5 ∧ A*u+B*u^5 ≤ 1 := by
+  have h1 := mul_le_mul_of_nonneg_left hh ha
+  have h2 : u^5 ≤ (P+1)^5 := by gcongr
+  have h3 := mul_le_mul_of_nonneg_left h2 hb
+  exact ⟨by positivity,by linarith⟩
+
+theorem rs28_puncture_contraction (A B P : ℝ) (ha : 0 ≤ A) (hb : 0 ≤ B)
+    (hp : 0 ≤ P) (h : A+5*B*(P+1)^4 < 1) :
+    0 ≤ A+5*B*(P+1)^4 ∧ A+5*B*(P+1)^4 < 1 := by
+  exact ⟨by positivity,h⟩
+
+theorem rs28_hamiltonian_reduction (κ ψ W V D : ℝ) (hψ : 0 < ψ)
+    (h : -D=κ/8*ψ*W+κ/4*ψ^5*V) :
+    -8*D/ψ^5 = κ*(W/ψ^4+2*V) := by
+  have hn : ψ ≠ 0 := ne_of_gt hψ
+  field_simp [hn]
+  linear_combination 8*h
+
+theorem rs28_initial_curvature_positive (κ ψ W V : ℝ)
+    (hk : 0 ≤ κ) (hp : 0 < ψ) (hw : 0 ≤ W) (hv : 0 ≤ V) :
+    0 ≤ κ*(W/ψ^4+2*V) := by positivity
+
+theorem rs28_conformal_metric_bounds (ψ v : ℝ) (hp : 1 ≤ ψ) (hq : ψ ≤ 2)
+    (hv : 0 ≤ v) : v ≤ ψ^4*v ∧ ψ^4*v ≤ 16*v := by
+  have h1 : (1:ℝ)^4 ≤ ψ^4 := by gcongr
+  have h2 : ψ^4 ≤ (2:ℝ)^4 := by gcongr
+  norm_num at h1 h2
+  exact ⟨by simpa using mul_le_mul_of_nonneg_right h1 hv,
+    mul_le_mul_of_nonneg_right h2 hv⟩
+
+theorem rs28_inverse_fourth_bound (ψ : ℝ) (h : 1 ≤ ψ) :
+    0 < 1/ψ^4 ∧ 1/ψ^4 ≤ 1 := by
+  have hp : 0 < ψ := by linarith
+  have hh : (1:ℝ)^4 ≤ ψ^4 := by gcongr
+  norm_num at hh
+  exact ⟨by positivity,(div_le_iff₀ (by positivity)).mpr (by linarith)⟩
+
+theorem rs28_curvature_upper (κ ψ W V : ℝ)
+    (hk : 0 ≤ κ) (hp : 1 ≤ ψ) (hw : 0 ≤ W) :
+    κ*(W/ψ^4+2*V) ≤ κ*(W+2*V) := by
+  have h := mul_le_mul_of_nonneg_left (rs28_inverse_fourth_bound ψ hp).2 hw
+  have h1 : W/ψ^4 ≤ W := by simpa [div_eq_mul_inv] using h
+  exact mul_le_mul_of_nonneg_left (add_le_add_right h1 _) hk
+
+theorem rs28_cosine_curvature (a k m x : ℝ) :
+    a^2*(k^2*(Real.sin x)^2+m*(Real.cos x)^2) =
+    a^2*((k^2+m)/2+(m-k^2)/2*Real.cos (2*x)) := by
+  rw [Real.cos_two_mul]
+  have h := Real.sin_sq_add_cos_sq x
+  linear_combination a^2*k^2*h
+
+theorem rs28_curvature_harmonic_nonzero (κ a k m : ℝ) (hk : 0 < κ)
+    (ha : a ≠ 0) (hm : m ≠ k^2) :
+    κ*a^2*(m-k^2)/2 ≠ 0 := by
+  exact div_ne_zero (mul_ne_zero (mul_ne_zero (ne_of_gt hk) (pow_ne_zero 2 ha))
+    (sub_ne_zero.mpr hm)) (by norm_num)
+
+theorem rs28_interaction_force_error (g x : ℝ) :
+    |g*(x^2*(3+x^2)/(1+x^2)^2-3*x^2)| ≤ 5*|g|*x^4 := by
+  rw [rs27_force_expansion]
+  have h : 3*x^2-x^4*(5+3*x^2)/(1+x^2)^2-3*x^2 =
+      -(x^4*(5+3*x^2)/(1+x^2)^2) := by ring
+  rw [h, abs_mul, abs_neg, abs_of_nonneg (rs27_force_remainder x).1]
+  have hh := mul_le_mul_of_nonneg_left (rs27_force_remainder x).2 (abs_nonneg g)
+  calc
+    |g|*(x^4*(5+3*x^2)/(1+x^2)^2) ≤ |g|*(5*x^4) := hh
+    _ = _ := by ring
+
+theorem rs28_interaction_potential_difference (m g x : ℝ) :
+    (m*x^2/2+g*x^3/(1+x^2))-m*x^2/2=g*x^3/(1+x^2) := by ring
+
+theorem rs28_interaction_potential_cubic (g x : ℝ) :
+    |g*x^3/(1+x^2)| ≤ |g|*|x|^3 := by
+  rw [abs_div,abs_mul,abs_pow,abs_of_pos (show 0 < 1+x^2 by positivity)]
+  apply (div_le_iff₀ (show 0 < 1+x^2 by positivity)).mpr
+  have h : 0 ≤ |g|*|x|^3*x^2 := by positivity
+  nlinarith only [h]
+
+theorem rs28_scalar_harmonic (g A x : ℝ) :
+    -3*g*(A*Real.cos x)^2=-3*g*A^2/2*(1+Real.cos (2*x)) := by
+  rw [Real.cos_two_mul]
+  ring
+
+theorem rs28_harmonic_robust (main err bound : ℝ) (h : |err| ≤ bound)
+    (hm : bound < |main|) : main+err ≠ 0 := by
+  intro he
+  have hn : err=-main := by linarith
+  rw [hn,abs_neg] at h
+  linarith
+
+theorem rs28_wave_energy_young (x y C : ℝ) (hc : 0 ≤ C) :
+    C*x*y ≤ C*(x^2+y^2)/2 := by
+  have hh := mul_le_mul_of_nonneg_left (rs27_young_cross x y) hc
+  linarith
+
+theorem rs28_energy_stability_discrete (q E0 : ℝ) (hq : 0 ≤ q) (E : ℕ → ℝ)
+    (he : E 0 ≤ E0) (h : ∀ n, E (n+1) ≤ q*E n) :
+    ∀ n, E n ≤ q^n*E0 := by
+  intro n
+  exact (rs28_contraction_iteration q hq E h n).trans
+    (mul_le_mul_of_nonneg_left he (pow_nonneg hq n))
+
+theorem rs28_tt_cross_coefficient (Txx Txy Tyy Tzz : ℝ) :
+    (Txx-4*Txy+4*Tyy)/10-Tzz/2 =
+    (Txx+4*Tyy-4*Txy-5*Tzz)/10 := by ring
+
+theorem rs28_tt_cubic_source (g k t : ℝ) :
+    ((3/2:ℝ)*g*k^2*t^2-4*((3/2:ℝ)*g*k^2*t^2))/10 =
+    -(9/20:ℝ)*g*k^2*t^2 := by ring
+
+theorem rs28_tidal_response (κ g k : ℝ) :
+    -12*(-3/40*κ*g*k^2)/2=9/20*κ*g*k^2 := by ring
+
+theorem rs28_puncture_horizon_radius (M c r : ℝ)
+    (hM : 0 < M) (hc : 0 ≤ c) (hr : r=M/(2*(1+c))) :
+    0 < r ∧ r*(1+c)-M/2=0 := by
+  have hd : 0 < 2*(1+c) := by positivity
+  constructor
+  · rw [hr]; positivity
+  · rw [hr]
+    field_simp [ne_of_gt hd, show 1+c ≠ 0 by positivity] <;> ring
+
+theorem rs28_puncture_horizon_areal (M c r : ℝ)
+    (hM : 0 < M) (hc : 0 ≤ c) (hr : r=M/(2*(1+c))) :
+    r*(1+c+M/(2*r))^2=2*M*(1+c) := by
+  have hp : 0 < r := (rs28_puncture_horizon_radius M c r hM hc hr).1
+  have hd : 0 < 1+c := by positivity
+  have hh : M/(2*r)=1+c := by
+    apply (div_eq_iff (show 2*r ≠ 0 by positivity)).mpr
+    have h := (rs28_puncture_horizon_radius M c r hM hc hr).2
+    linarith
+  rw [hh, hr]
+  field_simp [ne_of_gt hd] <;> ring
+
+theorem rs28_shell_mean_convex (M r w m C R : ℝ) (hr : R ≤ r)
+    (hR : M/2+2*C < R) (hw : 0 ≤ w) (hm : m ≤ C) (hrp : 0 ≤ r) :
+    0 < r*(1+w)-M/2-2*m := by
+  have h := mul_nonneg hrp hw
+  nlinarith only [hr,hR,hm,h]
+
+theorem rs28_shell_mass_gap (M R c C : ℝ) (hc : 0 ≤ c)
+    (hR : M/2 ≤ R) (hC : R*c ≤ C) :
+    M*(1+c) ≤ M+2*C := by
+  have h := mul_le_mul_of_nonneg_right hR hc
+  linarith
+
+theorem rs28_shell_mass_strict (M R c C : ℝ) (hc : 0 < c)
+    (hR : M/2 < R) (hC : R*c ≤ C) :
+    M*(1+c) < M+2*C := by
+  have h := mul_lt_mul_of_pos_right hR hc
+  linarith
+
+theorem rs28_shell_weight_bound (r R f : ℝ) (hr : R ≤ r)
+    (hf : 0 ≤ f) (h0 : 0 ≤ r) :
+    R*(r*f) ≤ r^2*f := by
+  have h := mul_le_mul_of_nonneg_right hr (mul_nonneg h0 hf)
+  linarith
+
+theorem rs28_shell_weight_sum {ι : Type*} (s : Finset ι) (R : ℝ)
+    (r f : ι → ℝ) (hr : ∀ i ∈ s, R ≤ r i) (h0 : ∀ i ∈ s, 0 ≤ r i)
+    (hf : ∀ i ∈ s, 0 ≤ f i) :
+    R*(∑ i ∈ s, r i*f i) ≤ ∑ i ∈ s, (r i)^2*f i := by
+  rw [Finset.mul_sum]
+  exact Finset.sum_le_sum fun i hi => rs28_shell_weight_bound (r i) R (f i) (hr i hi) (hf i hi) (h0 i hi)
+
+theorem rs28_area_mass_identity (M c : ℝ) :
+    (2*M*(1+c))^2/4=(M*(1+c))^2 := by ring
+
+theorem rs28_dyadic_nonuniqueness (g r s : ℝ) (hg : g ≠ 0) (hr : r ≠ 0)
+    (hs : 0 < s) : -g*(2*r^3/s*(-2*(3:ℝ)/s-1/s^2)) ≠ 0 := by
+  simpa using rs27_all_even_birth g r s 3 hg hr hs
+
+#print axioms rs28_pow5_factor
+#print axioms rs28_pow5_lipschitz
+#print axioms rs28_constraint_source_nonnegative
+#print axioms rs28_constraint_source_lipschitz
+#print axioms rs28_ball_self_map
+#print axioms rs28_two_ball_contraction
+#print axioms rs28_contraction_iteration
+#print axioms rs28_picard_residual
+#print axioms rs28_fixed_point_uniqueness
+#print axioms rs28_fixed_point_parameter_stability
+#print axioms rs28_puncture_ball
+#print axioms rs28_puncture_contraction
+#print axioms rs28_hamiltonian_reduction
+#print axioms rs28_initial_curvature_positive
+#print axioms rs28_conformal_metric_bounds
+#print axioms rs28_inverse_fourth_bound
+#print axioms rs28_curvature_upper
+#print axioms rs28_cosine_curvature
+#print axioms rs28_curvature_harmonic_nonzero
+#print axioms rs28_interaction_force_error
+#print axioms rs28_interaction_potential_difference
+#print axioms rs28_interaction_potential_cubic
+#print axioms rs28_scalar_harmonic
+#print axioms rs28_harmonic_robust
+#print axioms rs28_wave_energy_young
+#print axioms rs28_energy_stability_discrete
+#print axioms rs28_tt_cross_coefficient
+#print axioms rs28_tt_cubic_source
+#print axioms rs28_tidal_response
+#print axioms rs28_puncture_horizon_radius
+#print axioms rs28_puncture_horizon_areal
+#print axioms rs28_shell_mean_convex
+#print axioms rs28_shell_mass_gap
+#print axioms rs28_shell_mass_strict
+#print axioms rs28_shell_weight_bound
+#print axioms rs28_shell_weight_sum
+#print axioms rs28_area_mass_identity
+#print axioms rs28_dyadic_nonuniqueness
+
 end SpacetimeResearch
