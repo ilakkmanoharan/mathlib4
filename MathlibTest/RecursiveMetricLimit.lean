@@ -2582,4 +2582,257 @@ theorem rs28_dyadic_nonuniqueness (g r s : ℝ) (hg : g ≠ 0) (hr : r ≠ 0)
 #print axioms rs28_area_mass_identity
 #print axioms rs28_dyadic_nonuniqueness
 
+
+/-! RS-29: global-budget, spectral, radiation and horizon reductions.
+These are restricted certificates. They do not formalize global Einstein PDE stability. -/
+
+theorem rs29_force_bound (x : ℝ) :
+    0 ≤ x^2*(3+x^2)/(1+x^2)^2 ∧ x^2*(3+x^2)/(1+x^2)^2 ≤ 3*x^2 := by
+  constructor
+  · positivity
+  · apply (div_le_iff₀ (show 0 < (1+x^2)^2 by positivity)).mpr
+    nlinarith only [sq_nonneg (x^2), sq_nonneg x, show 0 ≤ x^6 by positivity]
+
+theorem rs29_force_growth (x : ℝ) :
+    |2*x*(3-x^2)/(1+x^2)^3| ≤ 6*|x| := by
+  have hd : 0 < (1+x^2)^3 := by positivity
+  rw [abs_div, abs_mul, abs_mul, abs_of_nonneg (show (0:ℝ) ≤ 2 by norm_num), abs_of_pos hd]
+  apply (div_le_iff₀ hd).mpr
+  have ha : |3-x^2| ≤ 3+x^2 := by
+    apply abs_le.mpr
+    constructor <;> nlinarith only [sq_nonneg x]
+  have hb : 2*|x|*|3-x^2| ≤ 2*|x|*(3+x^2) :=
+    mul_le_mul_of_nonneg_left ha (by positivity)
+  have hc : 3+x^2 ≤ 3*(1+x^2)^3 := by
+    nlinarith only [sq_nonneg x, sq_nonneg (x^2), show 0 ≤ x^6 by positivity]
+  have hh := mul_le_mul_of_nonneg_left hc (show 0 ≤ 2*|x| by positivity)
+  linarith
+
+theorem rs29_quadratic_potential_comparator (m g x : ℝ) (hm : 0 ≤ m)
+    (hg : |g| ≤ m/2) : 0 ≤ m*x^2/2+g*x^3/(1+x^2) := by
+  have hx : |x| ≤ (1+x^2) := by
+    have h1 := sq_nonneg (|x|-1/2)
+    nlinarith only [h1, sq_abs x]
+  have hd : 0 < 1+x^2 := by positivity
+  have hb : |g*x^3/(1+x^2)| ≤ m*x^2/2 := by
+    rw [abs_div, abs_mul, abs_pow, abs_of_pos hd]
+    apply (div_le_iff₀ hd).mpr
+    have h1 := mul_le_mul_of_nonneg_right hg (show 0 ≤ |x|^3 by positivity)
+    have h2 := mul_le_mul_of_nonneg_left hx (show 0 ≤ m*x^2/2 by positivity)
+    have h3 : |x|^3 = x^2*|x| := by rw [pow_succ, sq_abs]
+    rw [h3] at h1
+    linarith
+  have hh := neg_abs_le (g*x^3/(1+x^2))
+  linarith
+
+theorem rs29_exp_step (a E : ℝ) (hE : 0 ≤ E) :
+    (1+a)*E ≤ Real.exp a*E :=
+  mul_le_mul_of_nonneg_right (by linarith [Real.add_one_le_exp a]) hE
+
+theorem rs29_budget_induction (a E S : ℕ → ℝ)
+    (hE : ∀ n, 0 ≤ E n) (hS : S 0 = 0)
+    (hstep : ∀ n, S (n+1)=S n+a n)
+    (h : ∀ n, E (n+1) ≤ (1+a n)*E n) :
+    ∀ n, E n ≤ Real.exp (S n)*E 0 := by
+  intro n
+  induction n with
+  | zero => rw [hS, Real.exp_zero, one_mul]
+  | succ n ih =>
+    calc
+      E (n+1) ≤ (1+a n)*E n := h n
+      _ ≤ Real.exp (a n)*E n := rs29_exp_step _ _ (hE n)
+      _ ≤ Real.exp (a n)*(Real.exp (S n)*E 0) :=
+        mul_le_mul_of_nonneg_left ih (Real.exp_nonneg _)
+      _ = Real.exp (S (n+1))*E 0 := by rw [hstep, Real.exp_add]; ring
+
+theorem rs29_uniform_budget (E S : ℕ → ℝ) (B : ℝ) (h0 : 0 ≤ E 0)
+    (hS : ∀ n, S n ≤ B) (h : ∀ n, E n ≤ Real.exp (S n)*E 0) :
+    ∀ n, E n ≤ Real.exp B*E 0 := by
+  intro n
+  exact (h n).trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (hS n)) h0)
+
+theorem rs29_budget_forcing_step (e b a r : ℝ) (he : 0 ≤ e) (hb : 0 ≤ b)
+    (ha : 0 ≤ a) (hr : 0 ≤ r) :
+    (1+a)*e+r ≤ Real.exp a*(e+r) := by
+  have h1 := rs29_exp_step a e he
+  have h2 : 1 ≤ Real.exp a := by simpa using Real.exp_le_exp.mpr ha
+  have h3 := mul_le_mul_of_nonneg_right h2 hr
+  nlinarith only [h1,h3]
+
+theorem rs29_curvature_amplitude (k : ℝ) (hk : k ≠ 0) : (1/k^2)*k^2 = 1 := by
+  field_simp
+
+theorem rs29_phase_counterexample : |Real.cos Real.pi-Real.cos 0| = (2:ℝ) := by
+  norm_num [Real.cos_pi]
+
+theorem rs29_flux_cubic (g ε M A D flux : ℝ)
+    (he : 0 ≤ ε) (hM : 0 ≤ M) (hA : 0 ≤ A) (hD : 0 ≤ D)
+    (hf : |flux| ≤ 3*|g|*(A*ε*D)*(M*ε)*(M*ε)) :
+    |flux| ≤ 3*|g|*A*M^2*ε^3*D := by
+  calc
+    |flux| ≤ 3*|g|*(A*ε*D)*(M*ε)*(M*ε) := hf
+    _ = _ := by ring
+
+theorem rs29_flux_tail (C T U : ℝ) (hC : 0 ≤ C) (hT : 0 < T) (hU : T ≤ U) :
+    0 ≤ C*(1/T-1/U) ∧ C*(1/T-1/U) ≤ C/T := by
+  have hUp : 0 < U := lt_of_lt_of_le hT hU
+  have h1 : 1/U ≤ 1/T := by
+    apply (div_le_div_iff₀ hUp hT).mpr
+    linarith
+  have h2 : 0 ≤ C/U := by positivity
+  constructor
+  · exact mul_nonneg hC (sub_nonneg.mpr h1)
+  · linarith [mul_sub C (1/T) (1/U), show C*(1/U)=C/U by ring]
+
+theorem rs29_rayleigh_lower (a b norm grad W : ℝ)
+    (hb : 0 < b) (hn : 0 < norm) (hg : 0 ≤ grad)
+    (ha : grad ≤ a) (hW : 0 < W) (hw : W ≤ b*norm) :
+    grad/(b*norm) ≤ a/W := by
+  have hbn : 0 < b*norm := mul_pos hb hn
+  apply (div_le_div_iff₀ hbn hW).mpr
+  exact (mul_le_mul_of_nonneg_left hw hg).trans
+    (mul_le_mul_of_nonneg_right ha hbn.le)
+
+theorem rs29_rayleigh_upper (a b norm grad W : ℝ)
+    (hn : 0 < norm) (hb : 0 ≤ b) (hg : 0 ≤ grad)
+    (ha : a ≤ b*grad) (hw : norm ≤ W) :
+    a/W ≤ b*grad/norm := by
+  have hW : 0 < W := hn.trans_le hw
+  apply (div_le_div_iff₀ hW hn).mpr
+  exact (mul_le_mul_of_nonneg_right ha hn.le).trans
+    (mul_le_mul_of_nonneg_left hw (mul_nonneg hb hg))
+
+theorem rs29_conformal_weights (ψ B : ℝ) (hψ : 1 ≤ ψ) (hB : ψ ≤ B) :
+    1 ≤ ψ^2 ∧ ψ^2 ≤ B^2 ∧ 1 ≤ ψ^6 ∧ ψ^6 ≤ B^6 := by
+  have hp : 0 ≤ ψ := by linarith
+  have h1 : (1:ℝ)^2 ≤ ψ^2 := by gcongr
+  have h2 : ψ^2 ≤ B^2 := by gcongr
+  have h3 : (1:ℝ)^6 ≤ ψ^6 := by gcongr
+  have h4 : ψ^6 ≤ B^6 := by gcongr
+  norm_num at h1 h3
+  exact ⟨h1,h2,h3,h4⟩
+
+theorem rs29_heat_order (s l u : ℝ) (hs : 0 ≤ s) (h : l ≤ u) :
+    Real.exp (-s*u) ≤ Real.exp (-s*l) := by
+  apply Real.exp_le_exp.mpr
+  nlinarith only [mul_le_mul_of_nonneg_left h hs]
+
+theorem rs29_heat_sum {ι : Type*} (I : Finset ι) (s : ℝ)
+    (l u : ι → ℝ) (hs : 0 ≤ s) (h : ∀ i ∈ I, l i ≤ u i) :
+    ∑ i ∈ I, Real.exp (-s*u i) ≤ ∑ i ∈ I, Real.exp (-s*l i) :=
+  Finset.sum_le_sum fun i hi => rs29_heat_order s (l i) (u i) hs (h i hi)
+
+theorem rs29_mass_shell_gram (m p q : ℝ) :
+    (m^2+p^2)*(m^2+q^2)-(m^2+p*q)^2 = m^2*(p-q)^2 := by ring
+
+theorem rs29_mass_shell_product (m p q E F : ℝ)
+    (hE : 0 ≤ E) (hF : 0 ≤ F)
+    (he : E^2=m^2+p^2) (hf : F^2=m^2+q^2) :
+    m^2+p*q ≤ E*F := by
+  have hh : (E*F)^2-(m^2+p*q)^2=m^2*(p-q)^2 := by
+    calc
+      _ = E^2*F^2-(m^2+p*q)^2 := by ring
+      _ = _ := by rw [he,hf]; exact rs29_mass_shell_gram m p q
+  have hnon : 0 ≤ E*F := mul_nonneg hE hF
+  have hx : 0 ≤ m^2*(p-q)^2 := by positivity
+  by_contra! h
+  have hp : 0 < (m^2+p*q-E*F)*(m^2+p*q+E*F) := by
+    apply mul_pos <;> linarith
+  nlinarith only [hh,hx,hp]
+
+theorem rs29_sum_timelike_1d (m p q E F : ℝ)
+    (hm : 0 < m) (hE : 0 ≤ E) (hF : 0 ≤ F)
+    (he : E^2=m^2+p^2) (hf : F^2=m^2+q^2) :
+    4*m^2 ≤ (E+F)^2-(p+q)^2 := by
+  nlinarith only [he,hf,rs29_mass_shell_product m p q E F hE hF he hf]
+
+theorem rs29_difference_non_timelike_1d (m p q E F : ℝ)
+    (hE : 0 ≤ E) (hF : 0 ≤ F)
+    (he : E^2=m^2+p^2) (hf : F^2=m^2+q^2) :
+    (E-F)^2-(p-q)^2 ≤ 0 := by
+  nlinarith only [he,hf,rs29_mass_shell_product m p q E F hE hF he hf]
+
+theorem rs29_recoil_null (E m k : ℝ) (hE : 0 < E)
+    (hk : k=(4*E^2-m^2)/(4*E)) :
+    (2*E-k)^2-k^2=m^2 := by
+  have hh : k*(4*E)=4*E^2-m^2 := (eq_div_iff (show 4*E ≠ 0 by positivity)).mp hk
+  nlinarith only [hh]
+
+theorem rs29_radiation_budget (M0 M1 F : ℝ) (hM : 0 ≤ M1) (hF : F=M0-M1) :
+    F ≤ M0 := by linarith
+
+theorem rs29_radiation_budget_step (M F : ℝ) (hM : 0 ≤ M) (hF : 0 ≤ F)
+    (h : 0 ≤ M-F) : 0 ≤ M-F ∧ M-F ≤ M := ⟨h, by linarith⟩
+
+theorem rs29_hawking_v_flux (r V rv ru Ω X : ℝ)
+    (hr : 0 ≤ r) (hV : 0 ≤ V) (hv : 0 ≤ rv) (hu : ru ≤ 0)
+    (hΩ : 0 < Ω) (hX : 0 ≤ X) :
+    0 ≤ 4*Real.pi*r^2*V*rv-8*Real.pi*r^2/Ω^2*ru*X := by
+  have hp := Real.pi_pos
+  have h1 : 0 ≤ 4*Real.pi*r^2*V*rv := by positivity
+  have h2 : 0 ≤ 8*Real.pi*r^2/Ω^2 := by positivity
+  have h3 := mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos h2 hu) hX
+  linarith
+
+theorem rs29_hawking_u_flux (r V rv ru Ω X : ℝ)
+    (hr : 0 ≤ r) (hV : 0 ≤ V) (hv : 0 ≤ rv) (hu : ru ≤ 0)
+    (hΩ : 0 < Ω) (hX : 0 ≤ X) :
+    4*Real.pi*r^2*V*ru-8*Real.pi*r^2/Ω^2*rv*X ≤ 0 := by
+  have hp := Real.pi_pos
+  have h1 := mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ 4*Real.pi*r^2*V by positivity) hu
+  have h2 : 0 ≤ 8*Real.pi*r^2/Ω^2*rv*X := by positivity
+  linarith
+
+theorem rs29_outer_horizon_margin (r Ω V : ℝ) (hr : 0 < r)
+    (hΩ : 0 < Ω) (h : 8*Real.pi*r^2*V < 1) :
+    -Ω^2/(4*r)+2*Real.pi*r*Ω^2*V < 0 := by
+  have hh : 0 < Ω^2/(4*r) := by positivity
+  have hh2 := mul_neg_of_pos_of_neg hh (sub_neg.mpr h)
+  have he : Ω^2/(4*r)*(8*Real.pi*r^2*V-1) =
+      -Ω^2/(4*r)+2*Real.pi*r*Ω^2*V := by field_simp <;> ring
+  rwa [he] at hh2
+
+theorem rs29_horizon_slope (A B : ℝ) (hA : A ≤ 0) (hB : B < 0) :
+    -A/B ≤ 0 := div_nonpos_of_nonneg_of_nonpos (neg_nonneg.mpr hA) hB.le
+
+theorem rs29_horizon_growth (ru slope : ℝ) (hu : ru ≤ 0) (hs : slope ≤ 0) :
+    0 ≤ ru*slope := mul_nonneg_of_nonpos_of_nonpos hu hs
+
+theorem rs29_horizon_area_bound (r m M : ℝ) (hr : 0 ≤ r) (hm : m ≤ M)
+    (h : r=2*m) : 4*Real.pi*r^2 ≤ 16*Real.pi*M^2 := by
+  have hR : r ≤ 2*M := by linarith
+  have h2 : r^2 ≤ (2*M)^2 := by gcongr
+  have hh := mul_le_mul_of_nonneg_left h2 (show 0 ≤ 4*Real.pi by positivity)
+  nlinarith only [hh]
+
+#print axioms rs29_force_bound
+#print axioms rs29_force_growth
+#print axioms rs29_quadratic_potential_comparator
+#print axioms rs29_exp_step
+#print axioms rs29_budget_induction
+#print axioms rs29_uniform_budget
+#print axioms rs29_budget_forcing_step
+#print axioms rs29_curvature_amplitude
+#print axioms rs29_phase_counterexample
+#print axioms rs29_flux_cubic
+#print axioms rs29_flux_tail
+#print axioms rs29_rayleigh_lower
+#print axioms rs29_rayleigh_upper
+#print axioms rs29_conformal_weights
+#print axioms rs29_heat_order
+#print axioms rs29_heat_sum
+#print axioms rs29_mass_shell_gram
+#print axioms rs29_mass_shell_product
+#print axioms rs29_sum_timelike_1d
+#print axioms rs29_difference_non_timelike_1d
+#print axioms rs29_recoil_null
+#print axioms rs29_radiation_budget
+#print axioms rs29_radiation_budget_step
+#print axioms rs29_hawking_v_flux
+#print axioms rs29_hawking_u_flux
+#print axioms rs29_outer_horizon_margin
+#print axioms rs29_horizon_slope
+#print axioms rs29_horizon_growth
+#print axioms rs29_horizon_area_bound
+
 end SpacetimeResearch
