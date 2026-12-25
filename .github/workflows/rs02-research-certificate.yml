@@ -1,0 +1,52 @@
+name: RS-02 research certificate
+
+on:
+  push:
+    branches:
+      - research/rs02-real-metric-limit-20261224
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-rs02:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+      - name: Elaborate and inspect theorem axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lake env lean MathlibTest/RecursiveMetricLimit.lean 2>&1 | tee rs02-audit.log
+          if grep -E 'sorryAx|declaration uses .sorry.' rs02-audit.log; then
+            echo 'Unacceptable admitted proof detected'
+            exit 1
+          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path("rs02-audit.log").read_text()
+          expected = [
+              "limit_comparison", "metricKernel_limit", "limit_separation",
+              "exists_metricKernel_of_relative_tail", "relative_tail_of_ratio",
+          ]
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for theorem in expected:
+              p = r"SpacetimeResearch\." + re.escape(theorem) + r"' depends on axioms: \[([^\]]*)\]"
+              hit = re.search(p, log)
+              if not hit:
+                  raise SystemExit(f"Missing axiom report: {theorem}")
+              axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
+              if axioms - allowed:
+                  raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
+          print("All five declared theorem axiom reports passed.")
+          PY
