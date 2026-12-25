@@ -3095,4 +3095,210 @@ theorem rs30_area_flux_identity (r ru φv ruv : ℝ) (h : ruv ≠ 0) :
 #print axioms rs30_mass_telescoping
 #print axioms rs30_area_flux_identity
 
+
+/-! RS-31: restricted algebraic certificates for the rational potential,
+coupled perturbation orders, finite-time TT curvature, scattering tail and
+matched radiation tests. No continuum Einstein PDE or Bondi theorem. -/
+
+theorem rs31_rational_force_identity (x : ℝ) :
+    x^2*(3+x^2)/(1+x^2)^2 = 1+(x^2-1)/(1+x^2)^2 := by
+  have h : 1+x^2 ≠ 0 := by positivity
+  field_simp [h] <;> ring
+
+theorem rs31_force_quadratic_bound (x : ℝ) :
+    0 ≤ x^2*(3+x^2)/(1+x^2)^2 ∧
+      x^2*(3+x^2)/(1+x^2)^2 ≤ 3*x^2 := by
+  constructor
+  · positivity
+  · apply (div_le_iff₀ (show 0 < (1+x^2)^2 by positivity)).mpr
+    nlinarith only [sq_nonneg x, sq_nonneg (x^2), pow_nonneg (sq_nonneg x) 3]
+
+theorem rs31_force_derivative_bound (x : ℝ) :
+    |2*x*(3-x^2)/(1+x^2)^3| ≤ 3 := by
+  have hd : 0 < 1+x^2 := by positivity
+  have hx : 2*|x| ≤ 1+x^2 := by
+    nlinarith only [sq_nonneg (|x|-1), sq_abs x]
+  have hb : |3-x^2| ≤ 3*(1+x^2) := by
+    apply abs_le.mpr
+    constructor <;> nlinarith only [sq_nonneg x]
+  rw [abs_div, abs_mul, abs_mul, abs_of_pos (show 0 < (1+x^2)^3 by positivity), abs_of_nonneg (show (0:ℝ) ≤ 2 by norm_num)]
+  apply (div_le_iff₀ (show 0 < (1+x^2)^3 by positivity)).mpr
+  calc
+    2*|x|*|3-x^2| ≤ (1+x^2)*|3-x^2| := mul_le_mul_of_nonneg_right hx (abs_nonneg _)
+    _ ≤ (1+x^2)*(3*(1+x^2)) := mul_le_mul_of_nonneg_left hb hd.le
+    _ ≤ 3*(1+x^2)^3 := by
+      nlinarith only [sq_nonneg x, sq_nonneg (x^2), pow_nonneg (sq_nonneg x) 3]
+
+theorem rs31_potential_hessian_margin (m g d : ℝ) (hm : 0 ≤ m)
+    (hg : |g| ≤ m/6) (hd : |d| ≤ 3) :
+    m/2 ≤ m+g*d ∧ m+g*d ≤ 3*m/2 := by
+  have h : |g*d| ≤ m/2 := by
+    rw [abs_mul]
+    calc
+      |g|*|d| ≤ (m/6)*3 := mul_le_mul hg hd (abs_nonneg _) (by positivity)
+      _ = m/2 := by ring
+  exact ⟨by linarith [neg_abs_le (g*d)], by linarith [le_abs_self (g*d)]⟩
+
+theorem rs31_forcing_taylor (x : ℝ) :
+    x^2*(3+x^2)/(1+x^2)^2 - 3*x^2 =
+      -x^4*(5+3*x^2)/(1+x^2)^2 := by
+  have h : 1+x^2 ≠ 0 := by positivity
+  field_simp [h] <;> ring
+
+theorem rs31_metric_scalar_order (e h u v : ℝ) :
+    (1+e^2*h)*(e*u+e^2*v) =
+      e*u+e^2*v+e^3*(h*u)+e^4*(h*v) := by ring
+
+theorem rs31_scalar_stress_order (e u v w x : ℝ) :
+    (e*u+e^2*v)*(e*w+e^2*x) =
+      e^2*(u*w)+e^3*(u*x+v*w)+e^4*(v*x) := by ring
+
+theorem rs31_gravity_self_order (e a b c d : ℝ) :
+    (e^2*a+e^3*b)*(e^2*c+e^3*d) =
+      e^4*(a*c+e*(a*d+b*c)+e^2*b*d) := by ring
+
+theorem rs31_gravity_scalar_stress_order (e h u v : ℝ) :
+    e^2*h*(e*u+e^2*v)^2 =
+      e^4*h*(u+e*v)^2 := by ring
+
+theorem rs31_odd_coupling_isolation (e q g a r s : ℝ) :
+    (e^2*q+e^3*g*a+r)-(e^2*q-e^3*g*a+s) =
+      2*e^3*g*a+(r-s) := by ring
+
+theorem rs31_tt_trace_cancel (a x y : ℝ) :
+    ((x+a)-(y+a))/2=(x-y)/2 := by ring
+
+theorem rs31_tt_second_source (g f fx fy : ℝ) :
+    (2*fx*(-6*g*f*fx)-2*fy*(-6*g*f*fy))/2 =
+      -6*g*f*(fx^2-fy^2) := by ring
+
+theorem rs31_gaussian_moment_difference (a b I X Y : ℝ)
+    (ha : 0 < a) (hb : 0 < b)
+    (hX : 6*a*X=I) (hY : 6*b*Y=I) :
+    4*a^2*X-4*b^2*Y=(2/3)*(a-b)*I := by
+  linear_combination (2*a/3)*hX-(2*b/3)*hY
+
+theorem rs31_gaussian_tt_nonzero (a b g I : ℝ)
+    (hab : a ≠ b) (hg : g ≠ 0) (hI : I ≠ 0) :
+    -4*g*(a-b)*I ≠ 0 := by
+  exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) hg) (sub_ne_zero.mpr hab)) hI
+
+theorem rs31_tidal_coefficient (g a b I : ℝ) :
+    -(1/2:ℝ)*(16*Real.pi*(-4*g*(a-b)*I)) =
+      32*Real.pi*g*(a-b)*I := by ring
+
+theorem rs31_sign_flip_error (a r s d : ℝ)
+    (hr : |r| ≤ d) (hs : |s| ≤ d) (ha : d < |a|) :
+    (a+r)-(-a+s) ≠ 0 := by
+  intro h
+  have hh : 2*a=s-r := by linarith
+  have hb : |s-r| ≤ |s|+|r| := by
+    simpa only [sub_eq_add_neg, abs_neg] using abs_add_le s (-r)
+  rw [← hh, abs_mul, abs_of_nonneg (show (0:ℝ) ≤ 2 by norm_num)] at hb
+  linarith
+
+theorem rs31_cubic_tail_margin (e a C err : ℝ) (he : 0 < e)
+    (hC : 0 ≤ C) (ha : 0 < |a|) (hsmall : C*e ≤ |a|/2)
+    (herr : |err| ≤ C*e^4) :
+    |a|*e^3/2 ≤ |e^3*a+err| := by
+  have h1 := mul_le_mul_of_nonneg_right hsmall (show 0 ≤ e^3 by positivity)
+  have h2 : |e^3*a| ≤ |e^3*a+err|+|err| := by
+    have h := abs_add_le (e^3*a+err) (-err)
+    rw [abs_neg] at h
+    convert h using 1 <;> ring_nf
+  rw [abs_mul, abs_of_nonneg (show 0 ≤ e^3 by positivity)] at h2
+  nlinarith only [herr,h1,h2]
+
+theorem rs31_phase_increment_difference (a b r s : ℝ)
+    (h : |a-b| ≤ r) (h' : |b-s| ≤ r) : |a-s| ≤ 2*r := by
+  have ht : a-s=(a-b)+(b-s) := by ring
+  rw [ht]
+  linarith [abs_add_le (a-b) (b-s)]
+
+theorem rs31_geometric_tail_certificate (q B R S : ℝ)
+    (hq : q < 1) (h : R=(1-q)*S) (hR : R ≤ B) :
+    S ≤ B/(1-q) := by
+  apply (le_div_iff₀ (sub_pos.mpr hq)).mpr
+  nlinarith only [h,hR]
+
+theorem rs31_phase_spectrum_isometry (a b θ : ℝ) :
+    (a*Real.cos θ-b*Real.sin θ)^2+
+    (a*Real.sin θ+b*Real.cos θ)^2=a^2+b^2 :=
+  rs30_phase_rotation_norm a b θ
+
+theorem rs31_band_energy_floor (a b w : ℝ) (hw : 0 ≤ w) :
+    0 ≤ w*(a^2+b^2) := by positivity
+
+theorem rs31_band_energy_positive (a b w : ℝ) (hw : 0 < w) (ha : a ≠ 0) :
+    0 < w*(a^2+b^2) := by
+  apply mul_pos hw
+  nlinarith only [sq_pos_of_ne_zero ha, sq_nonneg b]
+
+theorem rs31_finite_spectral_nonneg (a b w : ℕ → ℝ)
+    (hw : ∀ n, 0 ≤ w n) (N : ℕ) :
+    0 ≤ ∑ n ∈ Finset.range N, w n*(a n^2+b n^2) := by
+  exact Finset.sum_nonneg fun i _ => rs31_band_energy_floor _ _ _ (hw i)
+
+theorem rs31_finite_spectrum_phase_invariance (a b w θ : ℕ → ℝ) (N : ℕ) :
+    (∑ n ∈ Finset.range N, w n*((a n*Real.cos (θ n)-b n*Real.sin (θ n))^2+
+        (a n*Real.sin (θ n)+b n*Real.cos (θ n))^2)) =
+      ∑ n ∈ Finset.range N, w n*(a n^2+b n^2) := by
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [rs31_phase_spectrum_isometry]
+
+theorem rs31_mass_loss_budget (M F : ℕ → ℝ) (h : ∀ n, M (n+1)=M n-F n)
+    (hM : ∀ n, 0 ≤ M n) : ∀ n, ∑ i ∈ Finset.range n,F i ≤ M 0 := by
+  have hh : ∀ n, ∑ i ∈ Finset.range n,F i=M 0-M n := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih => rw [Finset.sum_range_succ,ih,h]; ring
+  intro n
+  rw [hh n]
+  linarith [hM n]
+
+theorem rs31_nuisance_projection (p a b x y : ℝ)
+    (ha : p*x=0) (hb : p*y=0) :
+    p*((a+x)-(b+y))=p*(a-b) := by
+  linear_combination ha-hb
+
+theorem rs31_matched_noise_separation (a b δ σ e f : ℝ)
+    (h : δ ≤ |a-b|) (hm : 2*σ < δ)
+    (he : |e| ≤ σ) (hf : |f| ≤ σ) : a+e ≠ b+f :=
+  rs30_observation_margin a b σ e f he hf (lt_of_lt_of_le hm h)
+
+theorem rs31_scaled_radiation_energy (e a b : ℝ) :
+    (e^3*a)^2+(e^3*b)^2=e^6*(a^2+b^2) := by ring
+
+
+#print axioms rs31_rational_force_identity
+#print axioms rs31_force_quadratic_bound
+#print axioms rs31_force_derivative_bound
+#print axioms rs31_potential_hessian_margin
+#print axioms rs31_forcing_taylor
+#print axioms rs31_metric_scalar_order
+#print axioms rs31_scalar_stress_order
+#print axioms rs31_gravity_self_order
+#print axioms rs31_gravity_scalar_stress_order
+#print axioms rs31_odd_coupling_isolation
+#print axioms rs31_tt_trace_cancel
+#print axioms rs31_tt_second_source
+#print axioms rs31_gaussian_moment_difference
+#print axioms rs31_gaussian_tt_nonzero
+#print axioms rs31_tidal_coefficient
+#print axioms rs31_sign_flip_error
+#print axioms rs31_cubic_tail_margin
+#print axioms rs31_phase_increment_difference
+#print axioms rs31_geometric_tail_certificate
+#print axioms rs31_phase_spectrum_isometry
+#print axioms rs31_band_energy_floor
+#print axioms rs31_band_energy_positive
+#print axioms rs31_finite_spectral_nonneg
+#print axioms rs31_finite_spectrum_phase_invariance
+#print axioms rs31_mass_loss_budget
+#print axioms rs31_nuisance_projection
+#print axioms rs31_matched_noise_separation
+#print axioms rs31_scaled_radiation_energy
+
 end SpacetimeResearch
