@@ -3898,12 +3898,12 @@ theorem rs35_trace_screen_split (t a b : ℝ) (h : a+b=t) :
     (a-t/2)+(b-t/2)=0 := by linarith
 
 theorem rs35_ricci_weighted_product (s x y : ℝ) (hs : 0 ≤ s) :
-    s*|x*y| ≤ (s*x^2+s*y^2)/2 := by
+    s * |x*y| ≤ (s*x^2+s*y^2)/2 := by
   rw [abs_mul]
   have h := sq_nonneg (|x|-|y|)
   have hx : |x|^2=x^2 := sq_abs x
   have hy : |y|^2=y^2 := sq_abs y
-  have hxy : 2*|x|*|y| ≤ x^2+y^2 := by nlinarith
+  have hxy : 2 * |x| * |y| ≤ x^2+y^2 := by nlinarith
   have hh := mul_le_mul_of_nonneg_left hxy hs
   nlinarith
 
@@ -3948,7 +3948,7 @@ theorem rs35_soft_gap_weight (m E P k phi : ℝ)
   have hd : 0 < E*(E+P) := mul_pos hE hEP
   have hm2 : 0 < m^2 := sq_pos_of_pos hm
   have h := (div_le_iff₀ hd).mp hgap
-  have he : k ≤ |phi|*(E*(E+P)/m^2) := by
+  have he : k ≤ |phi| * (E*(E+P)/m^2) := by
     rw [← mul_div_assoc]
     apply (le_div_iff₀ hm2).2
     nlinarith
@@ -3956,8 +3956,8 @@ theorem rs35_soft_gap_weight (m E P k phi : ℝ)
 
 theorem rs35_inverse_gap_product (k phi C b : ℝ)
     (hk : 0 < k) (hp : 0 < |phi|) (hC : 0 ≤ C)
-    (h : k ≤ C*|phi|) :
-    |b/phi| ≤ C*|b|/k := by
+    (h : k ≤ C * |phi|) :
+    |b/phi| ≤ C * |b|/k := by
   rw [abs_div]
   apply (div_le_div_iff₀ hp hk).2
   have hh := mul_le_mul_of_nonneg_left h (abs_nonneg b)
