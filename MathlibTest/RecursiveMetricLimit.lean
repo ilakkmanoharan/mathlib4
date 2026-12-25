@@ -264,7 +264,7 @@ theorem rs27_galerkin_diff_energy (L R a b c : ℝ)
 theorem rs27_tail_weight (n k v : ℝ) (hn : 0 ≤ n) (hk : n ≤ k) :
     n^2*v^2 ≤ k^2*v^2 := by
   have hk0 : 0 ≤ k := hn.trans hk
-  have h : n^2 ≤ k^2 := by nlinarith [mul_nonneg (k-n) (k+n)]
+  have h : n^2 ≤ k^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hk) (add_nonneg hk0 hn)]
   exact mul_le_mul_of_nonneg_right h (sq_nonneg v)
 
 theorem rs27_tail_sum {ι : Type*} (s : Finset ι) (n : ℝ)
@@ -339,6 +339,68 @@ theorem rs27_horizon_flux_nonnegative {ι : Type*} (s : Finset ι) (v : ι → �
 theorem rs27_trapping_margin (r M d : ℝ) (h : 2*M+2*|d| < r) :
     2*(M+d) < r := by linarith [le_abs_self d]
 
+theorem rs27_even_series_factor (a s j : ℝ) (hs : s ≠ 0)
+    (ha : 2*a=s^2+1) :
+    1-2*j/s-2*a/s^2 = -2*j/s-1/s^2 := by
+  field_simp [hs]
+  linear_combination -ha
+
+theorem rs27_series_ratio (a b s : ℝ) (hb : 0 < b) (ha : b ≤ a)
+    (hs : 0 < s) : -1 < -b/(a+s) ∧ -b/(a+s) < 0 := by
+  have hden : 0 < a+s := by linarith
+  constructor
+  · apply (lt_div_iff₀ hden).mpr
+    linarith
+  · exact div_neg_of_neg_of_pos (neg_neg_of_pos hb) hden
+
+theorem rs27_all_even_birth (g r s : ℝ) (j : ℕ)
+    (hg : g ≠ 0) (hr : r ≠ 0) (hs : 0 < s) :
+    -g*(2*r^j/s*(-2*(j:ℝ)/s-1/s^2)) ≠ 0 := by
+  have hj : 0 ≤ (j:ℝ) := by positivity
+  have hneg : -2*(j:ℝ)/s-1/s^2 < 0 := by
+    have h₁ : 0 ≤ 2*(j:ℝ)/s := by positivity
+    have h₂ : 0 < 1/s^2 := by positivity
+    linarith
+  exact mul_ne_zero (neg_ne_zero.mpr hg)
+    (mul_ne_zero (div_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero j hr)) (ne_of_gt hs)) (ne_of_lt hneg))
+
+theorem rs27_ricci_bound (κ E K R : ℝ) (hk : 0 ≤ κ) (he : 0 ≤ E)
+    (hK : 0 ≤ K) (hKE : K ≤ 2*E) (hr : R=κ*(4*E-3*K)) :
+    |R| ≤ 4*κ*E := by
+  have h₁ := mul_nonneg κ hK
+  have h₂ := mul_le_mul_of_nonneg_left hKE hk
+  have h₃ := mul_nonneg hk he
+  apply abs_le.mpr
+  constructor <;> nlinarith only [h₁,h₂,h₃,hr]
+
+theorem rs27_kretschmann_bound (H Hd I : ℝ)
+    (hl : -3*H^2 ≤ Hd) (hu : Hd ≤ 0)
+    (hI : I=12*((Hd+H^2)^2+H^4)) : I ≤ 60*H^4 := by
+  have h : |Hd+H^2| ≤ 2*H^2 := by
+    apply abs_le.mpr
+    constructor <;> nlinarith [sq_nonneg H]
+  have hp : 0 ≤ (2*H^2-|Hd+H^2|)*(2*H^2+|Hd+H^2|) := by
+    apply mul_nonneg (sub_nonneg.mpr h)
+    positivity
+  have hs : (Hd+H^2)^2 ≤ 4*H^4 := by
+    calc
+      (Hd+H^2)^2 = |Hd+H^2|^2 := (sq_abs _).symm
+      _ ≤ 4*H^4 := by nlinarith only [hp]
+  nlinarith only [hs,hI]
+
+theorem rs27_modal_transfer_initial (f t : ℝ) (hf : f ≠ 0) (ht : t ≠ 0) :
+    0 < (f*t)^2/2 := by positivity
+
+theorem rs27_tensor_collinear_project (a k : ℝ) :
+    (a*k*0)*(a*k*0)-(a*k*0)*(a*k*0)=0 := by ring
+
+#print axioms rs27_even_series_factor
+#print axioms rs27_series_ratio
+#print axioms rs27_all_even_birth
+#print axioms rs27_ricci_bound
+#print axioms rs27_kretschmann_bound
+#print axioms rs27_modal_transfer_initial
+#print axioms rs27_tensor_collinear_project
 #print axioms rs27_abs_quadratic
 #print axioms rs27_interaction_bound
 #print axioms rs27_potential_lower
