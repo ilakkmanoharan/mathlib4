@@ -1338,4 +1338,255 @@ theorem rs24_comparator_witness {S O : Type*} (F : S → O) (C : Set S) (s : S)
 #print axioms rs24_model_class_no_go
 #print axioms rs24_comparator_witness
 
+/-! ## RS-25: auxiliary scale-space dynamical selection
+The Dirichlet-gradient-flow heat kernel selects the RS-24 coefficient
+law after an explicit point-source, dyadic sampling and normalization
+ansatz. Standard Einstein–scalar equations do not select that ansatz.
+The following certificates concern reduced variational, differential,
+recurrence, affine-renormalization and observation identities. -/
+
+def rs25ModeCost (c z x : ℝ) : ℝ := (x-z)^2+c*x^2
+
+theorem rs25_prox_complete_square (c z x : ℝ) (hc : 0 ≤ c) :
+    rs25ModeCost c z x-rs25ModeCost c z (z/(1+c)) =
+      (1+c)*(x-z/(1+c))^2 := by
+  unfold rs25ModeCost
+  have hn : 1+c ≠ 0 := by linarith
+  field_simp [hn] <;> ring
+
+theorem rs25_prox_minimizer (c z x : ℝ) (hc : 0 ≤ c) :
+    rs25ModeCost c z (z/(1+c)) ≤ rs25ModeCost c z x := by
+  have h := rs25_prox_complete_square c z x hc
+  have hp := mul_nonneg (show 0 ≤ 1+c by linarith) (sq_nonneg (x-z/(1+c)))
+  linarith
+
+theorem rs25_prox_unique (c z x : ℝ) (hc : 0 ≤ c)
+    (hx : x ≠ z/(1+c)) :
+    rs25ModeCost c z (z/(1+c)) < rs25ModeCost c z x := by
+  have h := rs25_prox_complete_square c z x hc
+  have hp := mul_pos (show 0 < 1+c by linarith) (sq_pos_of_ne_zero (sub_ne_zero.mpr hx))
+  linarith
+
+theorem rs25_prox_contraction (c z w : ℝ) (hc : 0 ≤ c) :
+    |z/(1+c)-w/(1+c)| ≤ |z-w| := by
+  rw [← sub_div, abs_div, abs_of_pos (show 0 < 1+c by linarith)]
+  apply (div_le_iff₀ (show 0 < 1+c by linarith)).mpr
+  nlinarith [mul_nonneg hc (abs_nonneg (z-w))]
+
+theorem rs25_resolvent_multiplier (h D ξ : ℝ) (hh : 0 ≤ h) (hD : 0 ≤ D) :
+    0 < 1/(1+h*D*ξ^2) ∧ 1/(1+h*D*ξ^2) ≤ 1 := by
+  have hc : 0 ≤ h*D*ξ^2 := by positivity
+  have hp : (0 : ℝ) < 1+h*D*ξ^2 := by linarith
+  exact ⟨div_pos one_pos hp, (div_le_iff₀ hp).mpr (by linarith)⟩
+
+theorem rs25_heat_pde_ratios (D t x : ℝ) (hD : D ≠ 0) (ht : t ≠ 0) :
+    -1/(2*t)+x^2/(4*D*t^2) = D*(x^2/(4*D^2*t^2)-1/(2*D*t)) := by
+  field_simp [hD, ht] <;> ring
+
+theorem rs25_gaussian_dx (a x : ℝ) :
+    HasDerivAt (fun y : ℝ => Real.exp (-a*y^2))
+      ((-2*a*x)*Real.exp (-a*x^2)) x := by
+  have h := (((hasDerivAt_id x).pow 2).const_mul (-a)).exp
+  convert h using 1 <;> ring
+
+theorem rs25_gaussian_dxx (a x : ℝ) :
+    HasDerivAt (fun y : ℝ => (-2*a*y)*Real.exp (-a*y^2))
+      ((4*a^2*x^2-2*a)*Real.exp (-a*x^2)) x := by
+  have h := ((hasDerivAt_id x).const_mul (-2*a)).mul (rs25_gaussian_dx a x)
+  convert h using 1 <;> ring
+
+noncomputable def rs25ScaleWeight (a s k : ℝ) : ℝ :=
+  Real.exp (-a*(k^2+2*s*k))
+
+theorem rs25_weight_pos (a s k : ℝ) : 0 < rs25ScaleWeight a s k :=
+  Real.exp_pos _
+
+theorem rs25_weight_normalized (a s : ℝ) : rs25ScaleWeight a s 0 = 1 := by
+  simp [rs25ScaleWeight]
+
+theorem rs25_point_source_ratio (a s k : ℝ) :
+    Real.exp (-a*(k+s)^2)/Real.exp (-a*s^2) = rs25ScaleWeight a s k := by
+  unfold rs25ScaleWeight
+  rw [← Real.exp_sub]
+  congr 1
+  ring
+
+theorem rs25_derived_recursion (a s k : ℝ) :
+    rs25ScaleWeight a s (k+1) =
+      rs25ScaleWeight a s k * Real.exp (-a*(2*k+2*s+1)) := by
+  unfold rs25ScaleWeight
+  rw [← Real.exp_add]
+  congr 1
+  ring
+
+theorem rs25_log_weight (a s k : ℝ) :
+    Real.log (rs25ScaleWeight a s k) = -a*(k^2+2*s*k) := by
+  simp [rs25ScaleWeight]
+
+theorem rs25_log_second_difference (a s k : ℝ) :
+    Real.log (rs25ScaleWeight a s (k+2))+
+      Real.log (rs25ScaleWeight a s k)-
+      2*Real.log (rs25ScaleWeight a s (k+1)) = -2*a := by
+  simp only [rs25_log_weight]
+  ring
+
+theorem rs25_multiplicative_signature (a s k : ℝ) :
+    rs25ScaleWeight a s (k+2)*rs25ScaleWeight a s k =
+      Real.exp (-2*a)*rs25ScaleWeight a s (k+1)^2 := by
+  unfold rs25ScaleWeight
+  rw [pow_two, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
+  congr 1
+  ring
+
+theorem rs25_scaled_signature (a s k β : ℝ) :
+    (β*rs25ScaleWeight a s (k+2))*(β*rs25ScaleWeight a s k) =
+      Real.exp (-2*a)*(β*rs25ScaleWeight a s (k+1))^2 := by
+  calc
+    _ = β^2*(rs25ScaleWeight a s (k+2)*rs25ScaleWeight a s k) := by ring
+    _ = _ := by rw [rs25_multiplicative_signature]; ring
+
+theorem rs25_rs24_exact_weight (k : ℕ) :
+    rs25ScaleWeight (Real.log 2) (1/2) (k : ℝ) = rs24Weight k := by
+  unfold rs25ScaleWeight rs24Weight
+  have h : -Real.log 2*((k : ℝ)^2+2*(1/2)*(k : ℝ)) =
+      ((k*(k+1) : ℕ) : ℝ)*(-Real.log 2) := by push_cast; ring
+  rw [h, Real.exp_nat_mul, Real.exp_neg, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
+  norm_num
+
+theorem rs25_recursion_unique (a s : ℝ) (f : ℕ → ℝ)
+    (h0 : f 0 = 1)
+    (h : ∀ k : ℕ, f (k+1)=f k*Real.exp (-a*(2*(k : ℝ)+2*s+1))) :
+    ∀ k : ℕ, f k = rs25ScaleWeight a s (k : ℝ) := by
+  intro k
+  induction k with
+  | zero => simpa [rs25_weight_normalized] using h0
+  | succ k ih =>
+    rw [h k, ih, Nat.cast_succ, rs25_derived_recursion]
+
+theorem rs25_parameter_recovery (a s : ℝ) :
+    (Real.log (rs25ScaleWeight a s 2)-2*Real.log (rs25ScaleWeight a s 1))/(-2) = a := by
+  simp only [rs25_log_weight]
+  ring
+
+theorem rs25_shape_recovery (a s : ℝ) (ha : a ≠ 0) :
+    (-Real.log (rs25ScaleWeight a s 1)/a-1)/2 = s := by
+  rw [rs25_log_weight]
+  field_simp [ha] <;> ring
+
+theorem rs25_ou_variance_fixed (D r : ℝ) :
+    r^2*(2*D)+2*D*(1-r^2)=2*D := by ring
+
+theorem rs25_ou_variance_error (D r V : ℝ) :
+    r^2*V+2*D*(1-r^2)-2*D = r^2*(V-2*D) := by ring
+
+theorem rs25_ou_composition_variance (D r s : ℝ) :
+    s^2*(2*D*(1-r^2))+2*D*(1-s^2)=2*D*(1-(s*r)^2) := by ring
+
+theorem rs25_sync_coupling (r x y z : ℝ) :
+    |(r*x+z)-(r*y+z)|=|r|*|x-y| := by
+  rw [show (r*x+z)-(r*y+z)=r*(x-y) by ring, abs_mul]
+
+theorem rs25_sync_coupling_contracts (r x y z : ℝ) (hr : |r| ≤ 1) :
+    |(r*x+z)-(r*y+z)| ≤ |x-y| := by
+  rw [rs25_sync_coupling]
+  nlinarith [mul_le_mul_of_nonneg_right hr (abs_nonneg (x-y))]
+
+theorem rs25_affine_error_limit (r d : ℝ) (hr : 0 ≤ r) (hr' : r < 1) :
+    Tendsto (fun n : ℕ => r^n*d) atTop (𝓝 0) := by
+  have h : Tendsto (fun n : ℕ => r^n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one hr hr'
+  simpa using h.mul_const d
+
+theorem rs25_normalization_inverse_error (x y x' y' : ℝ) (hy : y ≠ 0) (hy' : y' ≠ 0) :
+    x'/y'-x/y=(y*(x'-x)-x*(y'-y))/(y*y') := by
+  field_simp [hy,hy'] <;> ring
+
+theorem rs25_detector_calibration (h c e : ℝ) (hh : h ≠ 0) :
+    (h*c+e)/h-c=e/h := by
+  field_simp [hh] <;> ring
+
+theorem rs25_detector_uncertain_gain (h h' c e : ℝ) (hh : h' ≠ 0) :
+    (h*c+e)/h'-c=((h-h')*c+e)/h' := by
+  field_simp [hh] <;> ring
+
+theorem rs25_detector_noise_bound (h c e η m : ℝ) (hm : 0 < m)
+    (hh : m ≤ |h|) (he : |e| ≤ η) :
+    |(h*c+e)/h-c| ≤ η/m := by
+  have hn : h ≠ 0 := by intro hz; simp [hz] at hh; linarith
+  rw [rs25_detector_calibration h c e hn, abs_div]
+  have hp : 0 < |h| := lt_of_lt_of_le hm hh
+  have hη : 0 ≤ η := (abs_nonneg _).trans he
+  apply (div_le_div_iff₀ hp hm).mpr
+  nlinarith [mul_le_mul_of_nonneg_right he hm.le, mul_le_mul_of_nonneg_left hh hη]
+
+theorem rs25_abs_sum (x y : ℝ) : |x+y| ≤ |x|+|y| := by
+  apply abs_le.mpr
+  constructor
+  · linarith [neg_le_abs x, neg_le_abs y]
+  · linarith [le_abs_self x, le_abs_self y]
+
+theorem rs25_signature_residual_expansion (a b c e f g r : ℝ) :
+    ((a+e)*(c+g)-r*(b+f)^2)-(a*c-r*b^2) =
+      a*g+c*e+e*g-r*(2*b*f+f^2) := by ring
+
+theorem rs25_signature_noise_exclusion (R E B : ℝ) (h : |E| ≤ B)
+    (hobs : B < |R+E|) : R ≠ 0 := by
+  intro hr
+  simp [hr] at hobs
+  linarith
+
+/-- Standard reduced Einstein–scalar residual is independent of the tidal
+profile. This certifies non-selection within the RS-24 ansatz. -/
+theorem rs25_einstein_profile_independence (κ q c x b b' : ℝ) :
+    -(1/2 : ℝ)*((-κ*q^2+2*b+6*c*x)+(-κ*q^2-2*b-6*c*x)) =
+    -(1/2 : ℝ)*((-κ*q^2+2*b'+6*c*x)+(-κ*q^2-2*b'-6*c*x)) := by ring
+
+theorem rs25_einstein_nonunique_profile (κ q c x : ℝ) :
+    ∃ b b' : ℝ, b ≠ b' ∧
+      -(1/2 : ℝ)*((-κ*q^2+2*b+6*c*x)+(-κ*q^2-2*b-6*c*x)) = κ*q^2 ∧
+      -(1/2 : ℝ)*((-κ*q^2+2*b'+6*c*x)+(-κ*q^2-2*b'-6*c*x)) = κ*q^2 := by
+  refine ⟨0,1,by norm_num,?_,?_⟩ <;> ring
+
+theorem rs25_nested_model_same_observation {S O : Type*} (F : S → O)
+    (R C : Set S) (h : R ⊆ C) (s : S) (hs : s ∈ R) :
+    ∃ t ∈ C, F t = F s := ⟨s,h hs,rfl⟩
+
+
+#print axioms rs25_prox_complete_square
+#print axioms rs25_prox_minimizer
+#print axioms rs25_prox_unique
+#print axioms rs25_prox_contraction
+#print axioms rs25_resolvent_multiplier
+#print axioms rs25_heat_pde_ratios
+#print axioms rs25_gaussian_dx
+#print axioms rs25_gaussian_dxx
+#print axioms rs25_weight_pos
+#print axioms rs25_weight_normalized
+#print axioms rs25_point_source_ratio
+#print axioms rs25_derived_recursion
+#print axioms rs25_log_weight
+#print axioms rs25_log_second_difference
+#print axioms rs25_multiplicative_signature
+#print axioms rs25_scaled_signature
+#print axioms rs25_rs24_exact_weight
+#print axioms rs25_recursion_unique
+#print axioms rs25_parameter_recovery
+#print axioms rs25_shape_recovery
+#print axioms rs25_ou_variance_fixed
+#print axioms rs25_ou_variance_error
+#print axioms rs25_ou_composition_variance
+#print axioms rs25_sync_coupling
+#print axioms rs25_sync_coupling_contracts
+#print axioms rs25_affine_error_limit
+#print axioms rs25_normalization_inverse_error
+#print axioms rs25_detector_calibration
+#print axioms rs25_detector_uncertain_gain
+#print axioms rs25_detector_noise_bound
+#print axioms rs25_abs_sum
+#print axioms rs25_signature_residual_expansion
+#print axioms rs25_signature_noise_exclusion
+#print axioms rs25_einstein_profile_independence
+#print axioms rs25_einstein_nonunique_profile
+#print axioms rs25_nested_model_same_observation
+
 end SpacetimeResearch
