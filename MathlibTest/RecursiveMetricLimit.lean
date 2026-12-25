@@ -1668,4 +1668,283 @@ theorem rs25_heat_kernel_pointwise_pde (D t x : ℝ) (hD : 0 < D) (ht : 0 < t) :
 #print axioms rs25_heat_core_dt
 #print axioms rs25_heat_kernel_pointwise_pde
 
+/-! ## RS-26: covariant scale-field reductions
+Finite positive-energy scalar tower, exact coasting clock background,
+telegraph relaxation and homogeneous conservation. Tensor, PDE
+well-posedness, observational data and global stability are separate. -/
+
+theorem rs26_positive_kinetic (F u v : ℝ) (hF : 0 < F) :
+    0 ≤ u^2+F*v^2 := by positivity
+
+theorem rs26_nec_sum {ι : Type*} (s : Finset ι) (F u : ℝ) (v : ι → ℝ)
+    (hF : 0 ≤ F) : 0 ≤ u^2+F*(∑ j ∈ s, v j^2) := by
+  have h : 0 ≤ ∑ j ∈ s, v j^2 := Finset.sum_nonneg (fun j _ => sq_nonneg _)
+  exact add_nonneg (sq_nonneg _) (mul_nonneg hF h)
+
+theorem rs26_flrw_energy_conditions (K U : ℝ) (hK : 0 ≤ K) (hU : 0 ≤ U) :
+    0 ≤ K/2+U ∧ 0 ≤ (K/2+U)+(K/2-U) ∧ |K/2-U| ≤ K/2+U := by
+  refine ⟨by linarith,by linarith,?_⟩
+  apply abs_le.mpr
+  constructor <;> linarith
+
+theorem rs26_clock_deriv (A t : ℝ) (ht : 0 < t) :
+    HasDerivAt (fun u : ℝ => A*Real.log u) (A/t) t := by
+  simpa [div_eq_mul_inv] using (Real.hasDerivAt_log (ne_of_gt ht)).const_mul A
+
+theorem rs26_clock_second_deriv (A t : ℝ) (ht : 0 < t) :
+    HasDerivAt (fun u : ℝ => A/u) (-A/t^2) t := by
+  convert (hasDerivAt_const t A).div (hasDerivAt_id t) (ne_of_gt ht) using 1 <;> simp <;> ring
+
+theorem rs26_hubble_deriv (t : ℝ) (ht : 0 < t) :
+    HasDerivAt (fun u : ℝ => 1/u) (-1/t^2) t := by
+  simpa using rs26_clock_second_deriv 1 t ht
+
+theorem rs26_clock_scalar_residual (A t : ℝ) (ht : 0 < t) :
+    -A/t^2+3*(1/t)*(A/t)-2*A/t^2=0 := by
+  field_simp [ne_of_gt ht] <;> ring
+
+theorem rs26_coasting_friedmann (κ A t : ℝ) (ht : 0 < t)
+    (h : κ*A^2=2) :
+    3*(1/t)^2=κ*((A/t)^2/2+A^2/t^2) := by
+  calc
+    3*(1/t)^2 = (3 : ℝ)/t^2 := by ring
+    _ = (3/2)*(κ*A^2)/t^2 := by rw [h]; ring
+    _ = _ := by ring
+
+theorem rs26_coasting_raychaudhuri (κ A t : ℝ) (ht : 0 < t)
+    (h : κ*A^2=2) :
+    -1/t^2=-(κ/2)*(A/t)^2 := by
+  calc
+    -1/t^2 = -(κ*A^2)/(2*t^2) := by rw [h]; ring
+    _ = _ := by ring
+
+theorem rs26_coasting_pressure (A t : ℝ) :
+    (A/t)^2/2-A^2/t^2 = -((A/t)^2/2+A^2/t^2)/3 := by ring
+
+theorem rs26_clock_energy_positive (A t : ℝ) (hA : A ≠ 0) (ht : 0 < t) :
+    0 < (A/t)^2/2+A^2/t^2 := by positivity
+
+noncomputable def rs26Coupling (A γ T : ℝ) : ℝ := Real.exp ((γ-2)/A*T)
+noncomputable def rs26InternalMassSq (A T : ℝ) : ℝ := Real.exp (-2*T/A)
+
+theorem rs26_coupling_pos (A γ T : ℝ) : 0 < rs26Coupling A γ T :=
+    Real.exp_pos _
+
+theorem rs26_internal_mass_pos (A T : ℝ) : 0 < rs26InternalMassSq A T :=
+    Real.exp_pos _
+
+theorem rs26_coupling_derivative (A γ T : ℝ) :
+    HasDerivAt (fun u => rs26Coupling A γ u)
+      (((γ-2)/A)*rs26Coupling A γ T) T := by
+  unfold rs26Coupling
+  have h := ((hasDerivAt_id T).const_mul ((γ-2)/A)).exp
+  convert h using 1 <;> simp <;> ring
+
+theorem rs26_mass_clock_reduction (A t : ℝ) (hA : A ≠ 0) (ht : 0 < t) :
+    rs26InternalMassSq A (A*Real.log t)=1/t^2 := by
+  unfold rs26InternalMassSq
+  have h : -2*(A*Real.log t)/A = -(Real.log t+Real.log t) := by
+    field_simp [hA] <;> ring
+  rw [h, Real.exp_neg, Real.exp_add, Real.exp_log ht]
+  ring
+
+theorem rs26_friction_reduction (A γ t : ℝ) (hA : A ≠ 0) (ht : 0 < t) :
+    3*(1/t)+((γ-2)/A)*(A/t)=(γ+1)/t := by
+  field_simp [hA,ne_of_gt ht] <;> ring
+
+/-- Actual logarithmic-clock composition derivative. -/
+theorem rs26_logtime_derivative (f : ℝ → ℝ) (v t : ℝ) (ht : 0 < t)
+    (hf : HasDerivAt f v (Real.log t)) :
+    HasDerivAt (fun u => f (Real.log u)) (v/t) t := by
+  simpa [Function.comp_def, div_eq_mul_inv] using hf.comp t (Real.hasDerivAt_log (ne_of_gt ht))
+
+theorem rs26_logtime_telegraph (γ t u v w : ℝ) (ht : 0 < t) :
+    (v-u)/t^2+((γ+1)/t)*(u/t)+w/t^2=(v+γ*u+w)/t^2 := by
+  field_simp [ne_of_gt ht] <;> ring
+
+theorem rs26_relaxation_rescale (γ u v λ y : ℝ) (hγ : γ ≠ 0) :
+    v/γ^2+γ*(u/γ)+λ*y = (1/γ^2)*v+u+λ*y := by
+  field_simp [hγ] <;> ring
+
+/-- Continuity equation from the finite tower homogeneous clock and mode
+equations. K,L,P,Q encode the indicated velocity and mode sums. -/
+theorem rs26_covariant_reduced_continuity
+    (H v a VT F FT G GT K L P Q : ℝ)
+    (hc : a+3*H*v+VT-FT*K/2+GT*P/2=0)
+    (hm : F*L+(3*H*F+FT*v)*K+G*Q=0) :
+    v*a+VT*v+FT*v*K/2+F*L+GT*v*P/2+G*Q=-3*H*(v^2+F*K) := by
+  linear_combination v*hc+hm
+
+theorem rs26_constraint_propagation (κ H Hd ρd K : ℝ)
+    (hh : Hd=-(κ/2)*K) (hρ : ρd=-3*H*K) :
+    6*H*Hd-κ*ρd=0 := by rw [hh,hρ]; ring
+
+theorem rs26_expanding_energy_nonincrease (H K ρd : ℝ) (hH : 0 ≤ H)
+    (hK : 0 ≤ K) (h : ρd=-3*H*K) : ρd ≤ 0 := by
+  rw [h]
+  nlinarith [mul_nonneg hH hK]
+
+theorem rs26_raychaudhuri_nonincrease (κ K Hd : ℝ) (hκ : 0 ≤ κ)
+    (hK : 0 ≤ K) (h : Hd=-(κ/2)*K) : Hd ≤ 0 := by
+  rw [h]
+  nlinarith [mul_nonneg hκ hK]
+
+theorem rs26_mode_energy_nonnegative (ε λ y v : ℝ) (hε : 0 ≤ ε)
+    (hλ : 0 ≤ λ) : 0 ≤ ε*v^2/2+λ*y^2/2 := by positivity
+
+theorem rs26_mode_energy_identity (ε λ y v a : ℝ)
+    (h : ε*a+v+λ*y=0) :
+    ε*v*a+λ*y*v= -v^2 := by
+  linear_combination v*h
+
+theorem rs26_mode_energy_zero (ε λ y v : ℝ) (hε : 0 < ε)
+    (hλ : 0 < λ) (h : ε*v^2/2+λ*y^2/2=0) : y=0 ∧ v=0 := by
+  have h₁ : 0 ≤ ε*v^2/2 := by positivity
+  have h₂ : 0 ≤ λ*y^2/2 := by positivity
+  constructor
+  · by_contra hn
+    have hp : 0 < λ*y^2/2 := by positivity
+    linarith
+  · by_contra hn
+    have hp : 0 < ε*v^2/2 := by positivity
+    linarith
+
+theorem rs26_zero_mode_invariance {E : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
+    (hE : AntitoneOn E (Set.Icc 0 T))
+    (hn : ∀ t ∈ Set.Icc 0 T, 0 ≤ E t) (h0 : E 0=0) :
+    ∀ t ∈ Set.Icc 0 T, E t=0 := by
+  intro t ht
+  have hz : (0 : ℝ) ∈ Set.Icc 0 T := ⟨le_rfl,hT⟩
+  have hh := hE hz ht ht.1
+  linarith [hn t ht]
+
+theorem rs26_heat_mode_deriv (λ a τ : ℝ) :
+    HasDerivAt (fun u : ℝ => a*Real.exp (-λ*u))
+      (-λ*a*Real.exp (-λ*τ)) τ := by
+  have h := (((hasDerivAt_id τ).const_mul (-λ)).exp).const_mul a
+  convert h using 1 <;> simp <;> ring
+
+theorem rs26_heat_mode_dxx (λ a τ : ℝ) :
+    HasDerivAt (fun u : ℝ => -λ*a*Real.exp (-λ*u))
+      (λ^2*a*Real.exp (-λ*τ)) τ := by
+  have h := (((hasDerivAt_id τ).const_mul (-λ)).exp).const_mul (-λ*a)
+  convert h using 1 <;> simp <;> ring
+
+theorem rs26_relaxation_error_equation (ε λ y v a z w d : ℝ)
+    (h : ε*a+v+λ*y=0) (hh : w+λ*z=0) :
+    ε*(a-d)+(v-w)+λ*(y-z)=-ε*d := by
+  linear_combination h-hh
+
+theorem rs26_forced_energy_identity (ε λ e v a f : ℝ)
+    (h : ε*a+v+λ*e=f) :
+    ε*v*a+λ*e*v=-v^2+f*v := by
+  linear_combination v*h
+
+theorem rs26_young_dissipation (v f : ℝ) :
+    -v^2+f*v ≤ -v^2/2+f^2/2 := by
+  nlinarith [sq_nonneg (v-f)]
+
+theorem rs26_forced_energy_bound (ε λ e v a f : ℝ)
+    (h : ε*a+v+λ*e=f) :
+    ε*v*a+λ*e*v ≤ -v^2/2+f^2/2 := by
+  rw [rs26_forced_energy_identity ε λ e v a f h]
+  exact rs26_young_dissipation v f
+
+/-- Extract the pointwise displacement estimate from the integrated
+energy bound, obtained analytically for well-prepared data. -/
+theorem rs26_relaxation_displacement (ε λ e v A : ℝ)
+    (hε : 0 ≤ ε) (hλ : 0 < λ)
+    (hE : ε*v^2/2+λ*e^2/2 ≤ ε^2*λ^3*A^2/4) :
+    |e| ≤ ε*λ*|A| := by
+  have hv : 0 ≤ ε*v^2/2 := by positivity
+  have hx : λ*e^2/2 ≤ ε^2*λ^3*A^2/4 := by linarith
+  have hsq : e^2 ≤ (ε*λ*A)^2 := by
+    by_contra hh
+    have hp : 0 < λ*(e^2-(ε*λ*A)^2) :=
+      mul_pos hλ (sub_pos.mpr (lt_of_not_ge hh))
+    have hnonneg : 0 ≤ ε^2*λ^3*A^2 := by positivity
+    nlinarith
+  have ha : 0 ≤ ε*λ*|A| := by positivity
+  by_contra hn
+  have hp : 0 < (|e|-ε*λ*|A|)*(|e|+ε*λ*|A|) := by
+    apply mul_pos (sub_pos.mpr (lt_of_not_ge hn))
+    linarith [abs_nonneg e]
+  nlinarith [sq_abs e,sq_abs A]
+
+theorem rs26_exponential_stability (L t e : ℝ) (hL : 0 ≤ L)
+    (ht : 0 ≤ t) (he : 0 ≤ e) : e ≤ e*Real.exp (L*t) := by
+  have hx : (1 : ℝ) ≤ Real.exp (L*t) := Real.one_le_exp (mul_nonneg hL ht)
+  simpa using mul_le_mul_of_nonneg_left hx he
+
+theorem rs26_tower_stress_quadratic (F G λ a b δ : ℝ) :
+    (F*(δ*a)^2+G*λ*(δ*b)^2)/2=δ^2*((F*a^2+G*λ*b^2)/2) := by ring
+
+theorem rs26_no_linear_tensor_source (F G λ a b : ℝ) :
+    F*(0*a)^2+G*λ*(0*b)^2=0 := by ring
+
+theorem rs26_strain_ratio (a b k : ℝ) (hk : k ≠ 0) :
+    (a/(k^2))/(b/(k^2))=a/b := by
+  by_cases hb : b=0
+  · simp [hb]
+  · field_simp [hk,hb]
+
+theorem rs26_dyadic_strain_suppression (a : ℝ) (k : ℕ) :
+    a/((2 : ℝ)^k)^2=a/(4 : ℝ)^k := by
+  congr 1
+  rw [← pow_mul, Nat.mul_comm, pow_mul]
+  norm_num
+
+theorem rs26_snr_threshold (A S T ρ : ℝ) (hS : 0 < S) (hT : 0 < T)
+    (h : ρ ≤ A*T/S) : ρ*S/T ≤ A := by
+  have hh := (le_div_iff₀ hS).mp h
+  apply (div_le_iff₀ hT).mpr
+  linarith
+
+theorem rs26_nested_no_identification {S O : Type*} (F : S → O)
+    (R C : Set S) (h : R ⊆ C) (s : S) (hs : s ∈ R) :
+    ∃ t ∈ C, F t=F s := ⟨s,h hs,rfl⟩
+
+
+#print axioms rs26_positive_kinetic
+#print axioms rs26_nec_sum
+#print axioms rs26_flrw_energy_conditions
+#print axioms rs26_clock_deriv
+#print axioms rs26_clock_second_deriv
+#print axioms rs26_hubble_deriv
+#print axioms rs26_clock_scalar_residual
+#print axioms rs26_coasting_friedmann
+#print axioms rs26_coasting_raychaudhuri
+#print axioms rs26_coasting_pressure
+#print axioms rs26_clock_energy_positive
+#print axioms rs26_coupling_pos
+#print axioms rs26_internal_mass_pos
+#print axioms rs26_coupling_derivative
+#print axioms rs26_mass_clock_reduction
+#print axioms rs26_friction_reduction
+#print axioms rs26_logtime_derivative
+#print axioms rs26_logtime_telegraph
+#print axioms rs26_relaxation_rescale
+#print axioms rs26_covariant_reduced_continuity
+#print axioms rs26_constraint_propagation
+#print axioms rs26_expanding_energy_nonincrease
+#print axioms rs26_raychaudhuri_nonincrease
+#print axioms rs26_mode_energy_nonnegative
+#print axioms rs26_mode_energy_identity
+#print axioms rs26_mode_energy_zero
+#print axioms rs26_zero_mode_invariance
+#print axioms rs26_heat_mode_deriv
+#print axioms rs26_heat_mode_dxx
+#print axioms rs26_relaxation_error_equation
+#print axioms rs26_forced_energy_identity
+#print axioms rs26_young_dissipation
+#print axioms rs26_forced_energy_bound
+#print axioms rs26_relaxation_displacement
+#print axioms rs26_exponential_stability
+#print axioms rs26_tower_stress_quadratic
+#print axioms rs26_no_linear_tensor_source
+#print axioms rs26_strain_ratio
+#print axioms rs26_dyadic_strain_suppression
+#print axioms rs26_snr_threshold
+#print axioms rs26_nested_no_identification
+
 end SpacetimeResearch
