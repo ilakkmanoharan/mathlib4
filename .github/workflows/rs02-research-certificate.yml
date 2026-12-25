@@ -86,6 +86,31 @@ jobs:
               "fiber_quotient_isometry",
               "gh_vanishing_distortion",
               "theta_heat_inversion",
+              "rs23_parameter_bounds",
+              "rs23_parameter_recursion",
+              "rs23_parameter_budget",
+              "rs23_parameter_limit",
+              "rs23_parameter_tail",
+              "rs23_scalar_amplitude_sq",
+              "rs23_kasner_constraints",
+              "rs23_exponent_bounds",
+              "rs23_ricci_components",
+              "rs23_scalar_derivative",
+              "rs23_scalar_second_derivative",
+              "rs23_scalar_wave_residual",
+              "rs23_stiff_energy_conditions",
+              "rs23_null_energy",
+              "rs23_curvature_bound",
+              "rs23_exponential_distortion",
+              "rs23_spatial_quadratic_bound",
+              "rs23_timelike_margin",
+              "rs23_scalar_curvature_strict",
+              "rs23_torus_heat_inversion",
+              "rs23_three_scale_limit",
+              "rs23_directional_log_redshift",
+              "rs23_directional_redshift_distinguishes",
+              "rs23_redshift_limit",
+              "rs23_observational_nonidentifiability",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -98,5 +123,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 48 declared theorem/definition axiom reports passed.")
+          print("All 73 declared theorem/definition axiom reports passed.")
           PY
