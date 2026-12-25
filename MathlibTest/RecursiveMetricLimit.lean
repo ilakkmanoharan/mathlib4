@@ -1606,9 +1606,7 @@ theorem rs25_heat_space_dx (D t x : ℝ) :
       ((-2*(1/(4*D*t))*x)*rs25HeatCore D t x) x := by
   have h := (rs25_gaussian_dx (1/(4*D*t)) x).const_mul
     (Real.exp (-(1/2 : ℝ)*Real.log t))
-  convert h using 1
-  · unfold rs25HeatCore
-    ring
+  convert h using 1 <;> unfold rs25HeatCore <;> ring
 
 theorem rs25_heat_space_dxx (D t x : ℝ) :
     HasDerivAt (fun y => (-2*(1/(4*D*t))*y)*rs25HeatCore D t y)
@@ -1638,13 +1636,18 @@ theorem rs25_heat_core_dt (D t x : ℝ) (hD : 0 < D) (ht : 0 < t) :
     unfold rs25HeatCore
     rw [← Real.exp_add]
     congr 1
+    simp only [Pi.sub_apply]
     ring
   · unfold rs25HeatCore
     rw [← Real.exp_add]
+    simp only [Pi.sub_apply]
     have he : -(1/2 : ℝ)*Real.log t+ -(1/(4*D*t))*x^2 =
         -(1/2 : ℝ)*Real.log t-x^2/(4*D*t) := by ring
-    rw [he]
-    field_simp [ne_of_gt hD,ne_of_gt ht] <;> ring
+    have hdif : -1/(2*t)+x^2/(4*D*t^2) =
+        -(1/2 : ℝ)*t⁻¹ - -x^2*(4*D)/(4*D*t)^2 := by
+      field_simp [ne_of_gt hD,ne_of_gt ht] <;> ring
+    rw [he, hdif]
+    ring
 
 /-- Pointwise classical heat equation for the explicit core, expressed as
 actual first-time and second-space derivatives, not a symbolic residual. -/
