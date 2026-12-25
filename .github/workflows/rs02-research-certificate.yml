@@ -83,6 +83,9 @@ jobs:
               "schwarzschild_critical_impact_sq",
               "charged_photon_condition",
               "weak_lensing_mass_difference",
+              "fiber_quotient_isometry",
+              "gh_vanishing_distortion",
+              "theta_heat_inversion",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -95,5 +98,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 45 declared theorem/definition axiom reports passed.")
+          print("All 48 declared theorem/definition axiom reports passed.")
           PY
