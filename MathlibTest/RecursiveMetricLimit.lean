@@ -2291,7 +2291,7 @@ theorem rs28_pow5_factor (x y : ℝ) :
 
 theorem rs28_pow5_lipschitz (x y B : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (hxb : x ≤ B) (hyb : y ≤ B) :
-    |x^5-y^5| ≤ 5*B^4*|x-y| := by
+    |x^5-y^5| ≤ 5*B^4* |x-y| := by
   have hb : 0 ≤ B := hx.trans hxb
   have hs : 0 ≤ x^4+x^3*y+x^2*y^2+x*y^3+y^4 := by positivity
   have h1 : x^4 ≤ B^4 := by gcongr
@@ -2302,7 +2302,7 @@ theorem rs28_pow5_lipschitz (x y B : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y)
   have hsum : x^4+x^3*y+x^2*y^2+x*y^3+y^4 ≤ 5*B^4 := by nlinarith only [h1,h2,h3,h4,h5]
   rw [rs28_pow5_factor, abs_mul, abs_of_nonneg hs]
   calc
-    |x-y|*(x^4+x^3*y+x^2*y^2+x*y^3+y^4) ≤ |x-y|*(5*B^4) :=
+    |x-y| *(x^4+x^3*y+x^2*y^2+x*y^3+y^4) ≤ |x-y| *(5*B^4) :=
       mul_le_mul_of_nonneg_left hsum (abs_nonneg _)
     _ = _ := by ring
 
@@ -2313,14 +2313,14 @@ theorem rs28_constraint_source_nonnegative (A B x : ℝ)
 theorem rs28_constraint_source_lipschitz (A B x y U : ℝ)
     (ha : 0 ≤ A) (hb : 0 ≤ B) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (hxu : x ≤ U) (hyu : y ≤ U) :
-    |(A*x+B*x^5)-(A*y+B*y^5)| ≤ (A+5*B*U^4)*|x-y| := by
+    |(A*x+B*x^5)-(A*y+B*y^5)| ≤ (A+5*B*U^4)* |x-y| := by
   have h : (A*x+B*x^5)-(A*y+B*y^5)=A*(x-y)+B*(x^5-y^5) := by ring
   rw [h]
   calc
     |A*(x-y)+B*(x^5-y^5)| ≤ |A*(x-y)|+|B*(x^5-y^5)| := abs_add_le _ _
-    _ = A*|x-y|+B*|x^5-y^5| := by rw [abs_mul,abs_mul,abs_of_nonneg ha,abs_of_nonneg hb]
-    _ ≤ A*|x-y|+B*(5*U^4*|x-y|) := by
-      exact add_le_add_left (mul_le_mul_of_nonneg_left (rs28_pow5_lipschitz x y U hx hy hxu hyu) hb) _
+    _ = A* |x-y|+B* |x^5-y^5| := by rw [abs_mul,abs_mul,abs_of_nonneg ha,abs_of_nonneg hb]
+    _ ≤ A* |x-y|+B*(5*U^4* |x-y|) := by
+      exact add_le_add (le_refl _) (mul_le_mul_of_nonneg_left (rs28_pow5_lipschitz x y U hx hy hxu hyu) hb)
     _ = _ := by ring
 
 theorem rs28_ball_self_map (α β u : ℝ) (ha : 0 ≤ α) (hb : 0 ≤ β)
@@ -2413,7 +2413,7 @@ theorem rs28_curvature_upper (κ ψ W V : ℝ)
     κ*(W/ψ^4+2*V) ≤ κ*(W+2*V) := by
   have h := mul_le_mul_of_nonneg_left (rs28_inverse_fourth_bound ψ hp).2 hw
   have h1 : W/ψ^4 ≤ W := by simpa [div_eq_mul_inv] using h
-  exact mul_le_mul_of_nonneg_left (add_le_add_right h1 _) hk
+  exact mul_le_mul_of_nonneg_left (add_le_add h1 (le_refl _)) hk
 
 theorem rs28_cosine_curvature (a k m x : ℝ) :
     a^2*(k^2*(Real.sin x)^2+m*(Real.cos x)^2) =
@@ -2429,24 +2429,24 @@ theorem rs28_curvature_harmonic_nonzero (κ a k m : ℝ) (hk : 0 < κ)
     (sub_ne_zero.mpr hm)) (by norm_num)
 
 theorem rs28_interaction_force_error (g x : ℝ) :
-    |g*(x^2*(3+x^2)/(1+x^2)^2-3*x^2)| ≤ 5*|g|*x^4 := by
+    |g*(x^2*(3+x^2)/(1+x^2)^2-3*x^2)| ≤ 5* |g| *x^4 := by
   rw [rs27_force_expansion]
   have h : 3*x^2-x^4*(5+3*x^2)/(1+x^2)^2-3*x^2 =
       -(x^4*(5+3*x^2)/(1+x^2)^2) := by ring
   rw [h, abs_mul, abs_neg, abs_of_nonneg (rs27_force_remainder x).1]
   have hh := mul_le_mul_of_nonneg_left (rs27_force_remainder x).2 (abs_nonneg g)
   calc
-    |g|*(x^4*(5+3*x^2)/(1+x^2)^2) ≤ |g|*(5*x^4) := hh
+    |g| *(x^4*(5+3*x^2)/(1+x^2)^2) ≤ |g| *(5*x^4) := hh
     _ = _ := by ring
 
 theorem rs28_interaction_potential_difference (m g x : ℝ) :
     (m*x^2/2+g*x^3/(1+x^2))-m*x^2/2=g*x^3/(1+x^2) := by ring
 
 theorem rs28_interaction_potential_cubic (g x : ℝ) :
-    |g*x^3/(1+x^2)| ≤ |g|*|x|^3 := by
+    |g*x^3/(1+x^2)| ≤ |g| * |x|^3 := by
   rw [abs_div,abs_mul,abs_pow,abs_of_pos (show 0 < 1+x^2 by positivity)]
   apply (div_le_iff₀ (show 0 < 1+x^2 by positivity)).mpr
-  have h : 0 ≤ |g|*|x|^3*x^2 := by positivity
+  have h : 0 ≤ |g| * |x|^3*x^2 := by positivity
   nlinarith only [h]
 
 theorem rs28_scalar_harmonic (g A x : ℝ) :
