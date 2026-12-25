@@ -184,6 +184,10 @@ jobs:
               "rs25_einstein_profile_independence",
               "rs25_einstein_nonunique_profile",
               "rs25_nested_model_same_observation",
+              "rs25_heat_space_dx",
+              "rs25_heat_space_dxx",
+              "rs25_heat_core_dt",
+              "rs25_heat_kernel_pointwise_pde",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -196,5 +200,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 146 declared theorem/definition axiom reports passed.")
+          print("All 150 declared theorem/definition axiom reports passed.")
           PY
