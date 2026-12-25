@@ -3124,7 +3124,7 @@ theorem rs31_force_derivative_bound (x : ℝ) :
   rw [abs_div, abs_mul, abs_mul, abs_of_pos (show 0 < (1+x^2)^3 by positivity), abs_of_nonneg (show (0:ℝ) ≤ 2 by norm_num)]
   apply (div_le_iff₀ (show 0 < (1+x^2)^3 by positivity)).mpr
   calc
-    2*|x|*|3-x^2| ≤ (1+x^2)*|3-x^2| := mul_le_mul_of_nonneg_right hx (abs_nonneg _)
+    2*|x| *|3-x^2| ≤ (1+x^2)*|3-x^2| := mul_le_mul_of_nonneg_right hx (abs_nonneg _)
     _ ≤ (1+x^2)*(3*(1+x^2)) := mul_le_mul_of_nonneg_left hb hd.le
     _ ≤ 3*(1+x^2)^3 := by
       nlinarith only [sq_nonneg x, sq_nonneg (x^2), pow_nonneg (sq_nonneg x) 3]
@@ -3135,7 +3135,7 @@ theorem rs31_potential_hessian_margin (m g d : ℝ) (hm : 0 ≤ m)
   have h : |g*d| ≤ m/2 := by
     rw [abs_mul]
     calc
-      |g|*|d| ≤ (m/6)*3 := mul_le_mul hg hd (abs_nonneg _) (by positivity)
+      |g| *|d| ≤ (m/6)*3 := mul_le_mul hg hd (abs_nonneg _) (by positivity)
       _ = m/2 := by ring
   exact ⟨by linarith [neg_abs_le (g*d)], by linarith [le_abs_self (g*d)]⟩
 
@@ -3200,7 +3200,7 @@ theorem rs31_sign_flip_error (a r s d : ℝ)
 theorem rs31_cubic_tail_margin (e a C err : ℝ) (he : 0 < e)
     (hC : 0 ≤ C) (ha : 0 < |a|) (hsmall : C*e ≤ |a|/2)
     (herr : |err| ≤ C*e^4) :
-    |a|*e^3/2 ≤ |e^3*a+err| := by
+    |a| *e^3/2 ≤ |e^3*a+err| := by
   have h1 := mul_le_mul_of_nonneg_right hsmall (show 0 ≤ e^3 by positivity)
   have h2 : |e^3*a| ≤ |e^3*a+err|+|err| := by
     have h := abs_add_le (e^3*a+err) (-err)
