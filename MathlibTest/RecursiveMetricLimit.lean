@@ -140,6 +140,241 @@ theorem relative_tail_of_ratio {X : Type*}
 #print axioms exists_metricKernel_of_relative_tail
 #print axioms relative_tail_of_ratio
 
+/-! RS-27: positive-energy rational interaction, homogeneous Einstein energy,
+Galerkin difference estimates, mode generation, weak-field TT and horizon reductions.
+These are restricted scalar and finite-sum certificates, not a covariant PDE proof. -/
+
+theorem rs27_abs_quadratic (x : ℝ) : 2*|x| ≤ 1+x^2 := by
+  nlinarith only [sq_nonneg (|x|-1), sq_abs x]
+
+theorem rs27_interaction_bound (x : ℝ) :
+    |x^3/(1+x^2)| ≤ x^2/2 := by
+  have hden : 0 < 1+x^2 := by positivity
+  rw [abs_div, abs_of_pos hden, abs_pow]
+  apply (div_le_iff₀ hden).mpr
+  have h := mul_le_mul_of_nonneg_left (rs27_abs_quadratic x) (sq_nonneg x)
+  rw [← sq_abs x] at h ⊢
+  nlinarith only [h]
+
+theorem rs27_potential_lower (m g x : ℝ) :
+    (m-|g|)*x^2/2 ≤ m*x^2/2+g*(x^3/(1+x^2)) := by
+  have h := mul_le_mul_of_nonneg_left (rs27_interaction_bound x) (abs_nonneg g)
+  rw [← abs_mul] at h
+  have hh := (abs_le.mp h).1
+  linarith
+
+theorem rs27_potential_upper (m g x : ℝ) :
+    m*x^2/2+g*(x^3/(1+x^2)) ≤ (m+|g|)*x^2/2 := by
+  have h := mul_le_mul_of_nonneg_left (rs27_interaction_bound x) (abs_nonneg g)
+  rw [← abs_mul] at h
+  have hh := (abs_le.mp h).2
+  linarith
+
+theorem rs27_potential_nonnegative (m g x : ℝ) (hm : |g| ≤ m) :
+    0 ≤ m*x^2/2+g*(x^3/(1+x^2)) := by
+  have hp : 0 ≤ (m-|g|)*x^2/2 := by positivity
+  exact hp.trans (rs27_potential_lower m g x)
+
+theorem rs27_rational_derivative (x : ℝ) :
+    HasDerivAt (fun y : ℝ => y^3/(1+y^2)) (x^2*(3+x^2)/(1+x^2)^2) x := by
+  have hden : (1+x^2 : ℝ) ≠ 0 := by positivity
+  have h := ((hasDerivAt_id x).pow 3).div
+      ((hasDerivAt_const x (1:ℝ)).add ((hasDerivAt_id x).pow 2)) hden
+  convert h using 1 <;> (try funext y) <;> (try simp) <;> field_simp [hden] <;> ring
+
+theorem rs27_force_expansion (x : ℝ) :
+    x^2*(3+x^2)/(1+x^2)^2 =
+    3*x^2-x^4*(5+3*x^2)/(1+x^2)^2 := by
+  have h : (1+x^2 : ℝ) ≠ 0 := by positivity
+  field_simp [h] <;> ring
+
+theorem rs27_force_remainder (x : ℝ) :
+    0 ≤ x^4*(5+3*x^2)/(1+x^2)^2 ∧
+    x^4*(5+3*x^2)/(1+x^2)^2 ≤ 5*x^4 := by
+  constructor
+  · positivity
+  · apply (div_le_iff₀ (show 0 < (1+x^2)^2 by positivity)).mpr
+    have h : 5+3*x^2 ≤ 5*(1+x^2)^2 := by nlinarith [sq_nonneg (x^2)]
+    have hh := mul_le_mul_of_nonneg_left h (show 0 ≤ x^4 by positivity)
+    nlinarith only [hh]
+
+theorem rs27_energy_components (K Z P E : ℝ)
+    (hK : 0 ≤ K) (hZ : 0 ≤ Z) (hP : 0 ≤ P) (hE : E=K/2+Z/2+P) :
+    0 ≤ E ∧ K ≤ 2*E ∧ Z ≤ 2*E ∧ P ≤ E := by
+  constructor
+  · linarith
+  constructor
+  · linarith
+  constructor <;> linarith
+
+theorem rs27_coercive_field_bound (c K Z P Q E : ℝ)
+    (hc : 0 < c) (hK : 0 ≤ K) (hZ : 0 ≤ Z)
+    (hP : c*Q/2 ≤ P) (hE : E=K/2+Z/2+P) :
+    Q ≤ 2*E/c := by
+  apply (le_div_iff₀ hc).mpr
+  linarith
+
+theorem rs27_coupled_continuity (H K L W P : ℝ)
+    (h : L+3*H*K+W+P=0) : L+W+P=-3*H*K := by linarith
+
+theorem rs27_friedmann_constraint (κ H Hd E Ed K : ℝ)
+    (hH : Hd=-(κ/2)*K) (hE : Ed=-3*H*K) :
+    6*H*Hd-κ*Ed=0 := by rw [hH,hE]; ring
+
+theorem rs27_hubble_bound (κ H E K Hd : ℝ)
+    (hκ : 0 ≤ κ) (hK : 0 ≤ K) (hE : K ≤ 2*E)
+    (hf : 3*H^2=κ*E) (hd : Hd=-(κ/2)*K) :
+    -3*H^2 ≤ Hd ∧ Hd ≤ 0 := by
+  have h := mul_le_mul_of_nonneg_left hE hκ
+  have h2 := mul_nonneg hκ hK
+  constructor <;> nlinarith only [h,h2,hf,hd]
+
+theorem rs27_reciprocal_hubble (H Hd : ℝ) (hH : 0 < H)
+    (h : -3*H^2 ≤ Hd) : -Hd/H^2 ≤ 3 := by
+  apply (div_le_iff₀ (sq_pos_of_pos hH)).mpr
+  linarith
+
+theorem rs27_hubble_lower (H H0 t : ℝ) (hH : 0 < H) (h0 : 0 < H0)
+    (ht : 0 ≤ t) (h : 1/H ≤ 1/H0+3*t) :
+    H0/(1+3*H0*t) ≤ H := by
+  have hd : 0 < 1+3*H0*t := by positivity
+  apply (div_le_iff₀ hd).mpr
+  have hh := (div_le_iff₀ hH).mp h
+  have hk := mul_le_mul_of_nonneg_left hh h0.le
+  have hc : H0*(1/H0+3*t)*H = H*(1+3*H0*t) := by field_simp [ne_of_gt h0] <;> ring
+  have hk' : H0*((1/H0+3*t)*H)=H*(1+3*H0*t) := by rw [← mul_assoc,hc]
+  rw [hk'] at hk
+  simpa using hk
+
+theorem rs27_pressure_bound (K V : ℝ) (hK : 0 ≤ K) (hV : 0 ≤ V) :
+    |K/2-V| ≤ K/2+V := by
+  apply abs_le.mpr
+  constructor <;> linarith
+
+theorem rs27_young_cross (x y : ℝ) : x*y ≤ (x^2+y^2)/2 := by
+  nlinarith only [sq_nonneg (x-y)]
+
+theorem rs27_galerkin_diff_energy (L R a b c : ℝ)
+    (hL : 0 ≤ L) :
+    L*a*b+c*b ≤ L*(a^2+b^2)/2+(c^2+b^2)/2 := by
+  have h := mul_le_mul_of_nonneg_left (rs27_young_cross a b) hL
+  have hh := rs27_young_cross c b
+  linarith
+
+theorem rs27_tail_weight (n k v : ℝ) (hn : 0 ≤ n) (hk : n ≤ k) :
+    n^2*v^2 ≤ k^2*v^2 := by
+  have hk0 : 0 ≤ k := hn.trans hk
+  have h : n^2 ≤ k^2 := by nlinarith [mul_nonneg (k-n) (k+n)]
+  exact mul_le_mul_of_nonneg_right h (sq_nonneg v)
+
+theorem rs27_tail_sum {ι : Type*} (s : Finset ι) (n : ℝ)
+    (k v : ι → ℝ) (hn : 0 ≤ n) (hk : ∀ i ∈ s, n ≤ k i) :
+    n^2*(∑ i ∈ s, v i^2) ≤ ∑ i ∈ s, (k i)^2*(v i)^2 := by
+  rw [Finset.mul_sum]
+  exact Finset.sum_le_sum (fun i hi => rs27_tail_weight n (k i) (v i) hn (hk i hi))
+
+theorem rs27_tail_rate (n D R : ℝ) (hn : 0 < n)
+    (h : n^2*R ≤ D) : R ≤ D/n^2 := by
+  apply (le_div_iff₀ (sq_pos_of_pos hn)).mpr
+  linarith
+
+theorem rs27_mode_birth (g A r : ℝ) (hg : g ≠ 0) (hA : A ≠ 0)
+    (hr : |r| < 3*A^2/2) : g*(3*A^2/2+r) ≠ 0 := by
+  apply mul_ne_zero hg
+  have h := neg_abs_le r
+  have hp : 0 < 3*A^2/2+r := by linarith
+  exact ne_of_gt hp
+
+theorem rs27_birth_remainder (A : ℝ) (hA : A^2 < 3/20) (h0 : A ≠ 0) :
+    10*A^4 < 3*A^2/2 := by
+  have hp : 0 < A^2 := sq_pos_of_ne_zero h0
+  have h := mul_lt_mul_of_pos_right hA hp
+  nlinarith only [h]
+
+theorem rs27_mode_energy_transfer (H v q a w f : ℝ)
+    (h : a+3*H*v+w*q+f=0) :
+    v*a+w*q*v=-3*H*v^2-v*f := by linear_combination v*h
+
+theorem rs27_transfer_balance (H K Q Pd : ℝ)
+    (hK : 0 ≤ K) (hH : 0 ≤ H) (hP : Pd=Q) :
+    -3*H*K-Q+Pd ≤ 0 := by rw [hP]; nlinarith [mul_nonneg hH hK]
+
+theorem rs27_transfer_positive (b f : ℝ) (hb : 0 < b) (hf : f < 0) :
+    0 < -b*f := by nlinarith [mul_pos hb (neg_pos.mpr hf)]
+
+theorem rs27_tt_cross_projection (Txx Txy Tyy Tzz : ℝ) :
+    (Txx/2-Txy+Tyy/2-Tzz)/2 =
+    (Txx+Tyy-2*Tzz)/4-Txy/2 := by ring
+
+theorem rs27_tt_collinear_zero (k x : ℝ) :
+    (0*k*x)^2-(0*k*x)^2=0 := by ring
+
+theorem rs27_tt_source (κ A k : ℝ) (hκ : 0 < κ) (hA : A ≠ 0) (hk : k ≠ 0) :
+    0 < κ*A^2*k^2/2 := by positivity
+
+theorem rs27_tensor_detuning (m k : ℝ) (hm : 0 ≤ m) (hk : k ≠ 0) :
+    2*k^2 < 4*(m+k^2) := by nlinarith [sq_pos_of_ne_zero hk]
+
+theorem rs27_tensor_acceleration (S Ω ω : ℝ) (hΩ : Ω ≠ 0)
+    (hω : Ω^2-4*ω^2 ≠ 0) :
+    S/2*(Ω^2/Ω^2+(Ω^2-4*ω^2)/(Ω^2-4*ω^2))=S := by
+  rw [div_self (pow_ne_zero 2 hΩ), div_self hω]
+  ring
+
+theorem rs27_schwarzschild_lapse (M r : ℝ) (hM : 0 < M)
+    (hr : 2*M < r) : 0 < 1-2*M/r ∧ 1-2*M/r < 1 := by
+  have hr0 : 0 < r := by linarith
+  have hh : 2*M/r < 1 := (div_lt_iff₀ hr0).mpr (by linarith)
+  have hp : 0 < 2*M/r := by positivity
+  constructor <;> linarith
+
+theorem rs27_horizon_potential_bound (f Q B : ℝ)
+    (hf : 0 ≤ f) (hQ : 0 ≤ Q) (hB : Q ≤ B) :
+    0 ≤ f*Q ∧ f*Q ≤ f*B :=
+  ⟨mul_nonneg hf hQ,mul_le_mul_of_nonneg_left hB hf⟩
+
+theorem rs27_horizon_flux_nonnegative {ι : Type*} (s : Finset ι) (v : ι → ℝ) :
+    0 ≤ ∑ j ∈ s, (v j)^2 := Finset.sum_nonneg fun j _ => sq_nonneg _
+
+theorem rs27_trapping_margin (r M d : ℝ) (h : 2*M+2*|d| < r) :
+    2*(M+d) < r := by linarith [le_abs_self d]
+
+#print axioms rs27_abs_quadratic
+#print axioms rs27_interaction_bound
+#print axioms rs27_potential_lower
+#print axioms rs27_potential_upper
+#print axioms rs27_potential_nonnegative
+#print axioms rs27_rational_derivative
+#print axioms rs27_force_expansion
+#print axioms rs27_force_remainder
+#print axioms rs27_energy_components
+#print axioms rs27_coercive_field_bound
+#print axioms rs27_coupled_continuity
+#print axioms rs27_friedmann_constraint
+#print axioms rs27_hubble_bound
+#print axioms rs27_reciprocal_hubble
+#print axioms rs27_hubble_lower
+#print axioms rs27_pressure_bound
+#print axioms rs27_young_cross
+#print axioms rs27_galerkin_diff_energy
+#print axioms rs27_tail_weight
+#print axioms rs27_tail_sum
+#print axioms rs27_tail_rate
+#print axioms rs27_mode_birth
+#print axioms rs27_birth_remainder
+#print axioms rs27_mode_energy_transfer
+#print axioms rs27_transfer_balance
+#print axioms rs27_transfer_positive
+#print axioms rs27_tt_cross_projection
+#print axioms rs27_tt_collinear_zero
+#print axioms rs27_tt_source
+#print axioms rs27_tensor_detuning
+#print axioms rs27_tensor_acceleration
+#print axioms rs27_schwarzschild_lapse
+#print axioms rs27_horizon_potential_bound
+#print axioms rs27_horizon_flux_nonnegative
+#print axioms rs27_trapping_margin
+
 end SpacetimeResearch
 
 
