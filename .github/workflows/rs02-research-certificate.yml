@@ -342,6 +342,36 @@ jobs:
               "rs29_horizon_slope",
               "rs29_horizon_growth",
               "rs29_horizon_area_bound",
+              "rs30_potential_coercive",
+              "rs30_square_weight_ratio",
+              "rs30_supergeometric_exponent",
+              "rs30_constraint_radius",
+              "rs30_uniform_constraint_tail",
+              "rs30_phase_rotation_norm",
+              "rs30_phase_rotation_difference",
+              "rs30_phase_log_counterexample",
+              "rs30_forced_prefix_budget",
+              "rs30_inverse_difference",
+              "rs30_product_difference",
+              "rs30_curvature_component_difference",
+              "rs30_conformal_curvature_difference",
+              "rs30_pair_sum_gap",
+              "rs30_pair_difference_gap",
+              "rs30_recoil_exact",
+              "rs30_recoil_positive",
+              "rs30_exact_resonance",
+              "rs30_exact_pair_denominator",
+              "rs30_tt_resonant_coefficient",
+              "rs30_tt_resonant_nonzero",
+              "rs30_tt_neighborhood",
+              "rs30_wave_resonance_identity",
+              "rs30_observation_margin",
+              "rs30_matched_model_no_separation",
+              "rs30_flux_density_bound",
+              "rs30_flux_coercive",
+              "rs30_finite_horizon_flux",
+              "rs30_mass_telescoping",
+              "rs30_area_flux_identity",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -354,5 +384,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 304 declared theorem/definition axiom reports passed.")
+          print("All 334 declared theorem/definition axiom reports passed.")
           PY
