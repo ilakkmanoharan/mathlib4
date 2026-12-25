@@ -2601,12 +2601,15 @@ theorem rs29_force_growth (x : ℝ) :
   have ha : |3-x^2| ≤ 3+x^2 := by
     apply abs_le.mpr
     constructor <;> nlinarith only [sq_nonneg x]
-  have hb : 2*|x|*|3-x^2| ≤ 2*|x|*(3+x^2) :=
+  have hb : 2*|x| *|3-x^2| ≤ 2*|x| *(3+x^2) :=
     mul_le_mul_of_nonneg_left ha (by positivity)
   have hc : 3+x^2 ≤ 3*(1+x^2)^3 := by
     nlinarith only [sq_nonneg x, sq_nonneg (x^2), show 0 ≤ x^6 by positivity]
   have hh := mul_le_mul_of_nonneg_left hc (show 0 ≤ 2*|x| by positivity)
-  linarith
+  calc
+    2*|x| * |3-x^2| ≤ 2*|x| *(3+x^2) := hb
+    _ ≤ 2*|x| *(3*(1+x^2)^3) := hh
+    _ = _ := by ring
 
 theorem rs29_quadratic_potential_comparator (m g x : ℝ) (hm : 0 ≤ m)
     (hg : |g| ≤ m/2) : 0 ≤ m*x^2/2+g*x^3/(1+x^2) := by
@@ -2620,8 +2623,11 @@ theorem rs29_quadratic_potential_comparator (m g x : ℝ) (hm : 0 ≤ m)
     have h1 := mul_le_mul_of_nonneg_right hg (show 0 ≤ |x|^3 by positivity)
     have h2 := mul_le_mul_of_nonneg_left hx (show 0 ≤ m*x^2/2 by positivity)
     have h3 : |x|^3 = x^2*|x| := by rw [pow_succ, sq_abs]
-    rw [h3] at h1
-    linarith
+    rw [h3]
+    calc
+      |g| *(x^2*|x|) ≤ m/2*(x^2*|x|) := by simpa only [h3] using h1
+      _ = m*x^2/2*|x| := by ring
+      _ ≤ _ := h2
   have hh := neg_abs_le (g*x^3/(1+x^2))
   linarith
 
@@ -2667,10 +2673,10 @@ theorem rs29_phase_counterexample : |Real.cos Real.pi-Real.cos 0| = (2:ℝ) := b
 
 theorem rs29_flux_cubic (g ε M A D flux : ℝ)
     (he : 0 ≤ ε) (hM : 0 ≤ M) (hA : 0 ≤ A) (hD : 0 ≤ D)
-    (hf : |flux| ≤ 3*|g|*(A*ε*D)*(M*ε)*(M*ε)) :
-    |flux| ≤ 3*|g|*A*M^2*ε^3*D := by
+    (hf : |flux| ≤ 3*|g| *(A*ε*D)*(M*ε)*(M*ε)) :
+    |flux| ≤ 3*|g| *A*M^2*ε^3*D := by
   calc
-    |flux| ≤ 3*|g|*(A*ε*D)*(M*ε)*(M*ε) := hf
+    |flux| ≤ 3*|g| *(A*ε*D)*(M*ε)*(M*ε) := hf
     _ = _ := by ring
 
 theorem rs29_flux_tail (C T U : ℝ) (hC : 0 ≤ C) (hT : 0 < T) (hU : T ≤ U) :
@@ -2682,7 +2688,8 @@ theorem rs29_flux_tail (C T U : ℝ) (hC : 0 ≤ C) (hT : 0 < T) (hU : T ≤ U) 
   have h2 : 0 ≤ C/U := by positivity
   constructor
   · exact mul_nonneg hC (sub_nonneg.mpr h1)
-  · linarith [mul_sub C (1/T) (1/U), show C*(1/U)=C/U by ring]
+  · rw [mul_sub, show C*(1/T)=C/T by ring, show C*(1/U)=C/U by ring]
+    linarith
 
 theorem rs29_rayleigh_lower (a b norm grad W : ℝ)
     (hb : 0 < b) (hn : 0 < norm) (hg : 0 ≤ grad)
@@ -2709,8 +2716,7 @@ theorem rs29_conformal_weights (ψ B : ℝ) (hψ : 1 ≤ ψ) (hB : ψ ≤ B) :
   have h2 : ψ^2 ≤ B^2 := by gcongr
   have h3 : (1:ℝ)^6 ≤ ψ^6 := by gcongr
   have h4 : ψ^6 ≤ B^6 := by gcongr
-  norm_num at h1 h3
-  exact ⟨h1,h2,h3,h4⟩
+  exact ⟨by simpa only [one_pow] using h1,h2,by simpa only [one_pow] using h3,h4⟩
 
 theorem rs29_heat_order (s l u : ℝ) (hs : 0 ≤ s) (h : l ≤ u) :
     Real.exp (-s*u) ≤ Real.exp (-s*l) := by
