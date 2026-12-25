@@ -2955,7 +2955,7 @@ theorem rs30_curvature_component_difference (A B C D X Y M : ℝ)
     |(X+A*B)-(Y+C*D)| ≤ |X-Y|+M*(|B-D|+|A-C|) := by
   have h : (X+A*B)-(Y+C*D)= (X-Y)+(A*B-C*D) := by ring
   rw [h]
-  exact (abs_add_le _ _).trans (add_le_add_left (rs30_product_difference A B C D M hA hD) _)
+  exact (abs_add_le _ _).trans (add_le_add (le_refl _) (rs30_product_difference A B C D M hA hD))
 
 theorem rs30_conformal_curvature_difference (a b X Y D : ℝ)
     (ha : 1 ≤ a) (hb : 1 ≤ b) (hY : |Y| ≤ D) :
