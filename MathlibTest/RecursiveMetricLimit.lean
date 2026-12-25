@@ -1693,7 +1693,7 @@ theorem rs26_clock_deriv (A t : ℝ) (ht : 0 < t) :
 
 theorem rs26_clock_second_deriv (A t : ℝ) (ht : 0 < t) :
     HasDerivAt (fun u : ℝ => A/u) (-A/t^2) t := by
-  convert (hasDerivAt_const t A).div (hasDerivAt_id t) (ne_of_gt ht) using 1 <;> simp <;> ring
+  convert (hasDerivAt_const t A).div (hasDerivAt_id t) (ne_of_gt ht) using 1 <;> (try simp) <;> ring
 
 theorem rs26_hubble_deriv (t : ℝ) (ht : 0 < t) :
     HasDerivAt (fun u : ℝ => 1/u) (-1/t^2) t := by
@@ -1762,8 +1762,8 @@ theorem rs26_logtime_telegraph (γ t u v w : ℝ) (ht : 0 < t) :
     (v-u)/t^2+((γ+1)/t)*(u/t)+w/t^2=(v+γ*u+w)/t^2 := by
   field_simp [ne_of_gt ht] <;> ring
 
-theorem rs26_relaxation_rescale (γ u v λ y : ℝ) (hγ : γ ≠ 0) :
-    v/γ^2+γ*(u/γ)+λ*y = (1/γ^2)*v+u+λ*y := by
+theorem rs26_relaxation_rescale (γ u v lam y : ℝ) (hγ : γ ≠ 0) :
+    v/γ^2+γ*(u/γ)+lam*y = (1/γ^2)*v+u+lam*y := by
   field_simp [hγ] <;> ring
 
 /-- Continuity equation from the finite tower homogeneous clock and mode
@@ -1789,21 +1789,21 @@ theorem rs26_raychaudhuri_nonincrease (κ K Hd : ℝ) (hκ : 0 ≤ κ)
   rw [h]
   nlinarith [mul_nonneg hκ hK]
 
-theorem rs26_mode_energy_nonnegative (ε λ y v : ℝ) (hε : 0 ≤ ε)
-    (hλ : 0 ≤ λ) : 0 ≤ ε*v^2/2+λ*y^2/2 := by positivity
+theorem rs26_mode_energy_nonnegative (ε lam y v : ℝ) (hε : 0 ≤ ε)
+    (hlam : 0 ≤ lam) : 0 ≤ ε*v^2/2+lam*y^2/2 := by positivity
 
-theorem rs26_mode_energy_identity (ε λ y v a : ℝ)
-    (h : ε*a+v+λ*y=0) :
-    ε*v*a+λ*y*v= -v^2 := by
+theorem rs26_mode_energy_identity (ε lam y v a : ℝ)
+    (h : ε*a+v+lam*y=0) :
+    ε*v*a+lam*y*v= -v^2 := by
   linear_combination v*h
 
-theorem rs26_mode_energy_zero (ε λ y v : ℝ) (hε : 0 < ε)
-    (hλ : 0 < λ) (h : ε*v^2/2+λ*y^2/2=0) : y=0 ∧ v=0 := by
+theorem rs26_mode_energy_zero (ε lam y v : ℝ) (hε : 0 < ε)
+    (hlam : 0 < lam) (h : ε*v^2/2+lam*y^2/2=0) : y=0 ∧ v=0 := by
   have h₁ : 0 ≤ ε*v^2/2 := by positivity
-  have h₂ : 0 ≤ λ*y^2/2 := by positivity
+  have h₂ : 0 ≤ lam*y^2/2 := by positivity
   constructor
   · by_contra hn
-    have hp : 0 < λ*y^2/2 := by positivity
+    have hp : 0 < lam*y^2/2 := by positivity
     linarith
   · by_contra hn
     have hp : 0 < ε*v^2/2 := by positivity
@@ -1818,55 +1818,55 @@ theorem rs26_zero_mode_invariance {E : ℝ → ℝ} {T : ℝ} (hT : 0 ≤ T)
   have hh := hE hz ht ht.1
   linarith [hn t ht]
 
-theorem rs26_heat_mode_deriv (λ a τ : ℝ) :
-    HasDerivAt (fun u : ℝ => a*Real.exp (-λ*u))
-      (-λ*a*Real.exp (-λ*τ)) τ := by
-  have h := (((hasDerivAt_id τ).const_mul (-λ)).exp).const_mul a
+theorem rs26_heat_mode_deriv (lam a τ : ℝ) :
+    HasDerivAt (fun u : ℝ => a*Real.exp (-lam*u))
+      (-lam*a*Real.exp (-lam*τ)) τ := by
+  have h := (((hasDerivAt_id τ).const_mul (-lam)).exp).const_mul a
   convert h using 1 <;> simp <;> ring
 
-theorem rs26_heat_mode_dxx (λ a τ : ℝ) :
-    HasDerivAt (fun u : ℝ => -λ*a*Real.exp (-λ*u))
-      (λ^2*a*Real.exp (-λ*τ)) τ := by
-  have h := (((hasDerivAt_id τ).const_mul (-λ)).exp).const_mul (-λ*a)
+theorem rs26_heat_mode_dxx (lam a τ : ℝ) :
+    HasDerivAt (fun u : ℝ => -lam*a*Real.exp (-lam*u))
+      (lam^2*a*Real.exp (-lam*τ)) τ := by
+  have h := (((hasDerivAt_id τ).const_mul (-lam)).exp).const_mul (-lam*a)
   convert h using 1 <;> simp <;> ring
 
-theorem rs26_relaxation_error_equation (ε λ y v a z w d : ℝ)
-    (h : ε*a+v+λ*y=0) (hh : w+λ*z=0) :
-    ε*(a-d)+(v-w)+λ*(y-z)=-ε*d := by
+theorem rs26_relaxation_error_equation (ε lam y v a z w d : ℝ)
+    (h : ε*a+v+lam*y=0) (hh : w+lam*z=0) :
+    ε*(a-d)+(v-w)+lam*(y-z)=-ε*d := by
   linear_combination h-hh
 
-theorem rs26_forced_energy_identity (ε λ e v a f : ℝ)
-    (h : ε*a+v+λ*e=f) :
-    ε*v*a+λ*e*v=-v^2+f*v := by
+theorem rs26_forced_energy_identity (ε lam e v a f : ℝ)
+    (h : ε*a+v+lam*e=f) :
+    ε*v*a+lam*e*v=-v^2+f*v := by
   linear_combination v*h
 
 theorem rs26_young_dissipation (v f : ℝ) :
     -v^2+f*v ≤ -v^2/2+f^2/2 := by
   nlinarith [sq_nonneg (v-f)]
 
-theorem rs26_forced_energy_bound (ε λ e v a f : ℝ)
-    (h : ε*a+v+λ*e=f) :
-    ε*v*a+λ*e*v ≤ -v^2/2+f^2/2 := by
-  rw [rs26_forced_energy_identity ε λ e v a f h]
+theorem rs26_forced_energy_bound (ε lam e v a f : ℝ)
+    (h : ε*a+v+lam*e=f) :
+    ε*v*a+lam*e*v ≤ -v^2/2+f^2/2 := by
+  rw [rs26_forced_energy_identity ε lam e v a f h]
   exact rs26_young_dissipation v f
 
 /-- Extract the pointwise displacement estimate from the integrated
 energy bound, obtained analytically for well-prepared data. -/
-theorem rs26_relaxation_displacement (ε λ e v A : ℝ)
-    (hε : 0 ≤ ε) (hλ : 0 < λ)
-    (hE : ε*v^2/2+λ*e^2/2 ≤ ε^2*λ^3*A^2/4) :
-    |e| ≤ ε*λ*|A| := by
+theorem rs26_relaxation_displacement (ε lam e v A : ℝ)
+    (hε : 0 ≤ ε) (hlam : 0 < lam)
+    (hE : ε*v^2/2+lam*e^2/2 ≤ ε^2*lam^3*A^2/4) :
+    |e| ≤ ε*lam*|A| := by
   have hv : 0 ≤ ε*v^2/2 := by positivity
-  have hx : λ*e^2/2 ≤ ε^2*λ^3*A^2/4 := by linarith
-  have hsq : e^2 ≤ (ε*λ*A)^2 := by
+  have hx : lam*e^2/2 ≤ ε^2*lam^3*A^2/4 := by linarith
+  have hsq : e^2 ≤ (ε*lam*A)^2 := by
     by_contra hh
-    have hp : 0 < λ*(e^2-(ε*λ*A)^2) :=
-      mul_pos hλ (sub_pos.mpr (lt_of_not_ge hh))
-    have hnonneg : 0 ≤ ε^2*λ^3*A^2 := by positivity
+    have hp : 0 < lam*(e^2-(ε*lam*A)^2) :=
+      mul_pos hlam (sub_pos.mpr (lt_of_not_ge hh))
+    have hnonneg : 0 ≤ ε^2*lam^3*A^2 := by positivity
     nlinarith
-  have ha : 0 ≤ ε*λ*|A| := by positivity
+  have ha : 0 ≤ ε*lam*|A| := by positivity
   by_contra hn
-  have hp : 0 < (|e|-ε*λ*|A|)*(|e|+ε*λ*|A|) := by
+  have hp : 0 < (|e|-ε*lam*|A|)*(|e|+ε*lam*|A|) := by
     apply mul_pos (sub_pos.mpr (lt_of_not_ge hn))
     linarith [abs_nonneg e]
   nlinarith [sq_abs e,sq_abs A]
@@ -1876,11 +1876,11 @@ theorem rs26_exponential_stability (L t e : ℝ) (hL : 0 ≤ L)
   have hx : (1 : ℝ) ≤ Real.exp (L*t) := Real.one_le_exp (mul_nonneg hL ht)
   simpa using mul_le_mul_of_nonneg_left hx he
 
-theorem rs26_tower_stress_quadratic (F G λ a b δ : ℝ) :
-    (F*(δ*a)^2+G*λ*(δ*b)^2)/2=δ^2*((F*a^2+G*λ*b^2)/2) := by ring
+theorem rs26_tower_stress_quadratic (F G lam a b δ : ℝ) :
+    (F*(δ*a)^2+G*lam*(δ*b)^2)/2=δ^2*((F*a^2+G*lam*b^2)/2) := by ring
 
-theorem rs26_no_linear_tensor_source (F G λ a b : ℝ) :
-    F*(0*a)^2+G*λ*(0*b)^2=0 := by ring
+theorem rs26_no_linear_tensor_source (F G lam a b : ℝ) :
+    F*(0*a)^2+G*lam*(0*b)^2=0 := by ring
 
 theorem rs26_strain_ratio (a b k : ℝ) (hk : k ≠ 0) :
     (a/(k^2))/(b/(k^2))=a/b := by
