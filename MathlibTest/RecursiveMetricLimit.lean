@@ -3380,7 +3380,7 @@ theorem rs32_odd_fifth_nonzero (e a C r s : ℝ)
     (he : 0 < e) (ha : 0 < |a|) (hc : 0 ≤ C)
     (hsmall : C*e^2 ≤ |a|/2)
     (hr : |r| ≤ C*e^5) (hs : |s| ≤ C*e^5) :
-    |a|*e^3 ≤ |2*e^3*a+(r-s)| := by
+    |a| * e^3 ≤ |2*e^3*a+(r-s)| := by
   have hd : |r-s| ≤ |r|+|s| := by
     simpa only [sub_eq_add_neg,abs_neg] using abs_add_le r (-s)
   have h := abs_add_le (2*e^3*a+(r-s)) (-(r-s))
