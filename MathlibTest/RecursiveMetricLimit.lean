@@ -4292,7 +4292,7 @@ theorem rs37_abel_kernel_gap (η d : ℝ) (hη : 0 < η) (hd : d ≠ 0) :
   nlinarith [sq_nonneg η, mul_nonneg hη.le (sq_nonneg η)]
 
 theorem rs37_abel_kernel_peak (η : ℝ) (hη : η ≠ 0) :
-    η/(η^2+0^2)=1/η := by field_simp
+    η/(η^2+0^2)=1/η := by field_simp <;> ring
 
 theorem rs37_sign_preserving_weight (c w : ℝ)
     (hc : c < 0) (hw : 0 < w) : c*w < 0 := mul_neg_of_neg_of_pos hc hw
