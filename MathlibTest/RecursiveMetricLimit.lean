@@ -2841,4 +2841,258 @@ theorem rs29_horizon_area_bound (r m M : ℝ) (hr : 0 ≤ r) (hm : m ≤ M)
 #print axioms rs29_horizon_growth
 #print axioms rs29_horizon_area_bound
 
+
+/-! RS-30: phase-normalized energy, curvature difference, massive-scalar
+cubic null-resonance and horizon flux certificates. No continuum PDE claims. -/
+
+theorem rs30_potential_coercive (m g x : ℝ) (hm : 0 ≤ m) (hg : |g| ≤ m/2) :
+    m*x^2/4 ≤ m*x^2/2+g*x^3/(1+x^2) := by
+  have hx : 2* |x| ≤ 1+x^2 := by
+    nlinarith only [sq_nonneg (|x|-1), sq_abs x]
+  have hd : 0 < 1+x^2 := by positivity
+  have hb : |g*x^3/(1+x^2)| ≤ m*x^2/4 := by
+    rw [abs_div, abs_mul, abs_pow, abs_of_pos hd]
+    apply (div_le_iff₀ hd).mpr
+    have h1 := mul_le_mul_of_nonneg_right hg (show 0 ≤ |x|^3 by positivity)
+    have h2 := mul_le_mul_of_nonneg_left hx (show 0 ≤ m*x^2/4 by positivity)
+    have h3 : |x|^3=x^2* |x| := by rw [pow_succ,sq_abs]
+    rw [h3]
+    calc
+      |g| *(x^2* |x|) ≤ m/2*(x^2* |x|) := by simpa only [h3] using h1
+      _ = m*x^2/4*(2* |x|) := by ring
+      _ ≤ _ := h2
+  linarith [neg_abs_le (g*x^3/(1+x^2))]
+
+theorem rs30_square_weight_ratio (j s : ℕ) :
+    (j+1)^2+s*j = j^2+s*j+2*j+1 := by ring
+
+theorem rs30_supergeometric_exponent (j s : ℕ) (h : s ≤ j) :
+    j+1 ≤ 2*j+1-s := by omega
+
+theorem rs30_constraint_radius (A B : ℝ) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (h : 2*A+32*B ≤ 1/4) : A+80*B ≤ 5/8 := by linarith
+
+theorem rs30_uniform_constraint_tail (q err residual : ℝ) (hq : q ≤ 5/8)
+    (he : 0 ≤ err) (h : err ≤ q*err+residual) :
+    err ≤ (8/3)*residual := by
+  have hh := mul_le_mul_of_nonneg_right hq he
+  linarith
+
+theorem rs30_phase_rotation_norm (x y θ : ℝ) :
+    (x*Real.cos θ-y*Real.sin θ)^2+(x*Real.sin θ+y*Real.cos θ)^2=x^2+y^2 := by
+  have h := Real.sin_sq_add_cos_sq θ
+  linear_combination (x^2+y^2)*h
+
+theorem rs30_phase_rotation_difference (a b c d θ : ℝ) :
+    ((a*Real.cos θ-b*Real.sin θ)-(c*Real.cos θ-d*Real.sin θ))^2+
+    ((a*Real.sin θ+b*Real.cos θ)-(c*Real.sin θ+d*Real.cos θ))^2=
+      (a-c)^2+(b-d)^2 := by
+  calc
+    _ = ((a-c)*Real.cos θ-(b-d)*Real.sin θ)^2+
+        ((a-c)*Real.sin θ+(b-d)*Real.cos θ)^2 := by ring
+    _ = _ := rs30_phase_rotation_norm _ _ _
+
+theorem rs30_phase_log_counterexample (δ : ℝ) (hd : δ ≠ 0) :
+    |Real.cos (δ*(Real.pi/δ))-1|=2 := by
+  have h : δ*(Real.pi/δ)=Real.pi := by field_simp
+  rw [h,Real.cos_pi]
+  norm_num
+
+theorem rs30_forced_prefix_budget (a r E S R : ℕ → ℝ)
+    (ha : ∀ n, 0 ≤ a n) (hr : ∀ n, 0 ≤ r n)
+    (hE : ∀ n, 0 ≤ E n) (hS : S 0=0)
+    (hR : R 0=0) (hSstep : ∀ n, S (n+1)=S n+a n)
+    (hRstep : ∀ n, R (n+1)=R n+r n)
+    (hstep : ∀ n, E (n+1) ≤ (1+a n)*E n+r n) :
+    ∀ n, E n ≤ Real.exp (S n)*(E 0+R n) := by
+  have hsnon : ∀ n, 0 ≤ S n := by
+    intro n
+    induction n with
+    | zero => rw [hS]
+    | succ n ih => rw [hSstep]; exact add_nonneg ih (ha n)
+  intro n
+  induction n with
+  | zero => rw [hS,hR,Real.exp_zero,one_mul,add_zero]
+  | succ n ih =>
+    have h1 := rs29_exp_step (a n) (E n) (hE n)
+    have h2 := mul_le_mul_of_nonneg_left ih (Real.exp_nonneg (a n))
+    have hex : 1 ≤ Real.exp (S (n+1)) := by simpa using Real.exp_le_exp.mpr (hsnon (n+1))
+    have h3 := mul_le_mul_of_nonneg_right hex (hr n)
+    have h4 : Real.exp (a n)*(Real.exp (S n)*(E 0+R n)) =
+        Real.exp (S (n+1))*(E 0+R n) := by rw [hSstep,Real.exp_add]; ring
+    rw [h4] at h2
+    rw [hRstep]
+    nlinarith only [hstep n,h1,h2,h3]
+
+theorem rs30_inverse_difference (a b δ : ℝ) (ha : δ ≤ a) (hb : δ ≤ b)
+    (hδ : 0 < δ) : |1/a-1/b| ≤ |a-b|/δ^2 := by
+  have hap := hδ.trans_le ha
+  have hbp := hδ.trans_le hb
+  have hab : 0 < a*b := mul_pos hap hbp
+  have he : 1/a-1/b=(b-a)/(a*b) := by field_simp [ne_of_gt hap,ne_of_gt hbp] <;> ring
+  rw [he,abs_div,abs_of_pos hab,abs_sub_comm b a]
+  apply (div_le_div_iff₀ hab (show 0 < δ^2 by positivity)).mpr
+  apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+  calc
+    δ^2 = δ*δ := by ring
+    _ ≤ a*b := mul_le_mul ha hb hδ.le hap.le
+
+theorem rs30_product_difference (a b c d B : ℝ)
+    (ha : |a| ≤ B) (hd : |d| ≤ B) :
+    |a*b-c*d| ≤ B*(|b-d|+|a-c|) := by
+  have he : a*b-c*d=a*(b-d)+(a-c)*d := by ring
+  rw [he]
+  calc
+    |a*(b-d)+(a-c)*d| ≤ |a*(b-d)|+|(a-c)*d| := abs_add_le _ _
+    _ = |a| * |b-d|+|a-c| * |d| := by rw [abs_mul,abs_mul]
+    _ ≤ B* |b-d|+|a-c| * B := add_le_add
+      (mul_le_mul_of_nonneg_right ha (abs_nonneg _))
+      (mul_le_mul_of_nonneg_left hd (abs_nonneg _))
+    _ = _ := by ring
+
+theorem rs30_curvature_component_difference (A B C D X Y M : ℝ)
+    (hA : |A| ≤ M) (hD : |D| ≤ M) :
+    |(X+A*B)-(Y+C*D)| ≤ |X-Y|+M*(|B-D|+|A-C|) := by
+  have h : (X+A*B)-(Y+C*D)= (X-Y)+(A*B-C*D) := by ring
+  rw [h]
+  exact (abs_add_le _ _).trans (add_le_add_left (rs30_product_difference A B C D M hA hD) _)
+
+theorem rs30_conformal_curvature_difference (a b X Y D : ℝ)
+    (ha : 1 ≤ a) (hb : 1 ≤ b) (hY : |Y| ≤ D) :
+    |X/a^5-Y/b^5| ≤ |X-Y|+D* |1/a^5-1/b^5| := by
+  have ha0 : 0 < a := by linarith
+  have ha5 : 1 ≤ a^5 := by
+    have h : (1:ℝ)^5 ≤ a^5 := by gcongr
+    simpa only [one_pow] using h
+  have h1 : |1/a^5| ≤ 1 := by
+    rw [abs_of_nonneg (by positivity)]
+    exact (div_le_iff₀ (show 0 < a^5 by positivity)).mpr (by simpa using ha5)
+  have he : X/a^5-Y/b^5=(1/a^5)*(X-Y)+(1/a^5-1/b^5)*Y := by
+    field_simp [ne_of_gt ha0, show b ≠ 0 by linarith] <;> ring
+  rw [he]
+  calc
+    |(1/a^5)*(X-Y)+(1/a^5-1/b^5)*Y| ≤
+        |(1/a^5)*(X-Y)|+|(1/a^5-1/b^5)*Y| := abs_add_le _ _
+    _ = |1/a^5| * |X-Y|+|1/a^5-1/b^5| * |Y| := by rw [abs_mul,abs_mul]
+    _ ≤ 1* |X-Y|+|1/a^5-1/b^5| *D :=
+      add_le_add (mul_le_mul_of_nonneg_right h1 (abs_nonneg _))
+        (mul_le_mul_of_nonneg_left hY (abs_nonneg _))
+    _ = _ := by ring
+
+theorem rs30_pair_sum_gap (m s : ℝ) (hm : 0 < m) (h : 4*m^2 ≤ s) :
+    m^2-s ≤ -3*m^2 := by linarith
+
+theorem rs30_pair_difference_gap (m s : ℝ) (hm : 0 < m) (h : s ≤ 0) :
+    0 < m^2-s := by nlinarith only [sq_pos_of_pos hm,h]
+
+theorem rs30_recoil_exact (m E k : ℝ) (hE : 0 < E) (hk : k=(4*E^2-m^2)/(4*E)) :
+    2*E*(2*E-k)-m^2=2*E*k := by
+  have h := (eq_div_iff (show 4*E ≠ 0 by positivity)).mp hk
+  nlinarith only [h]
+
+theorem rs30_recoil_positive (m E k : ℝ) (hm : 0 < m) (hE : m ≤ E)
+    (hk : k=(4*E^2-m^2)/(4*E)) : 0 < k := by
+  have he : 0 < E := hm.trans_le hE
+  have hsq : m^2 ≤ E^2 := by gcongr
+  rw [hk]
+  apply div_pos _ (by positivity)
+  nlinarith only [hsq,sq_pos_of_pos hm]
+
+theorem rs30_exact_resonance :
+    (5/4:ℝ)^2-(3/4:ℝ)^2=1 ∧
+    (29/20:ℝ)^2-(21/20:ℝ)^2=1 ∧
+    2*(5/4:ℝ)-29/20=21/20 := by norm_num
+
+theorem rs30_exact_pair_denominator :
+    2*(5/4:ℝ)*(29/20)-1=21/8 := by norm_num
+
+theorem rs30_tt_resonant_coefficient (g A : ℝ) :
+    -12*g*A*(3/4:ℝ)^2/(21/8) = -(18/7)*g*A := by ring
+
+theorem rs30_tt_resonant_nonzero (g A : ℝ) (hg : g ≠ 0) (hA : A ≠ 0) :
+    -(18/7:ℝ)*g*A ≠ 0 := by
+  exact mul_ne_zero (mul_ne_zero (by norm_num) hg) hA
+
+theorem rs30_tt_neighborhood (main err : ℝ) (hmain : 0 < |main|)
+    (herr : |err| ≤ |main|/2) : main+err ≠ 0 := by
+  apply rs28_harmonic_robust main err (|main|/2) herr
+  linarith
+
+theorem rs30_wave_resonance_identity (k t : ℝ) :
+    2*k*Real.cos (k*t)-t*k^2*Real.sin (k*t)+k^2*(t*Real.sin (k*t)) =
+      2*k*Real.cos (k*t) := by ring
+
+theorem rs30_observation_margin (a b noise e1 e2 : ℝ)
+    (h1 : |e1| ≤ noise) (h2 : |e2| ≤ noise)
+    (h : 2*noise < |a-b|) : a+e1 ≠ b+e2 := by
+  intro he
+  have ht : a-b=e2-e1 := by linarith
+  have hb : |e2-e1| ≤ |e2|+|e1| := by
+    simpa only [sub_eq_add_neg,abs_neg] using abs_add_le e2 (-e1)
+  rw [ht] at h
+  linarith
+
+theorem rs30_matched_model_no_separation (Obs : ℝ → ℝ) (a b : ℝ) (h : a=b) :
+    Obs a=Obs b := by rw [h]
+
+theorem rs30_flux_density_bound (F V K X : ℝ) (hK : 0 ≤ K) (hV : 0 ≤ V)
+    (h : F=V+K*X) : K*X ≤ F := by linarith
+
+theorem rs30_flux_coercive (F V K X c : ℝ)
+    (hV : 0 ≤ V) (hX : 0 ≤ X) (hc : c ≤ K)
+    (h : F=V+K*X) : c*X ≤ F := by
+  have h1 := mul_le_mul_of_nonneg_right hc hX
+  linarith
+
+theorem rs30_finite_horizon_flux (c M : ℝ) (hc : 0 < c)
+    (X F : ℕ → ℝ) (h : ∀ i, c*X i ≤ F i)
+    (n : ℕ) (hbudget : ∑ i ∈ Finset.range n, F i ≤ M) :
+    ∑ i ∈ Finset.range n, X i ≤ M/c := by
+  apply (le_div_iff₀ hc).mpr
+  have hh : ∑ i ∈ Finset.range n, c*X i ≤ ∑ i ∈ Finset.range n,F i :=
+    Finset.sum_le_sum fun i _ => h i
+  rw [← Finset.mul_sum] at hh
+  linarith [hh,hbudget]
+
+theorem rs30_mass_telescoping (M F : ℕ → ℝ) (h : ∀ n, M (n+1)=M n+F n) :
+    ∀ n, ∑ i ∈ Finset.range n,F i=M n-M 0 := by
+  intro n
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ,ih,h]; ring
+
+theorem rs30_area_flux_identity (r ru φv ruv : ℝ) (h : ruv ≠ 0) :
+    r*ru*(4*Real.pi*r*φv^2/ruv)=4*Real.pi*r^2*ru*φv^2/ruv := by ring
+
+#print axioms rs30_potential_coercive
+#print axioms rs30_square_weight_ratio
+#print axioms rs30_supergeometric_exponent
+#print axioms rs30_constraint_radius
+#print axioms rs30_uniform_constraint_tail
+#print axioms rs30_phase_rotation_norm
+#print axioms rs30_phase_rotation_difference
+#print axioms rs30_phase_log_counterexample
+#print axioms rs30_forced_prefix_budget
+#print axioms rs30_inverse_difference
+#print axioms rs30_product_difference
+#print axioms rs30_curvature_component_difference
+#print axioms rs30_conformal_curvature_difference
+#print axioms rs30_pair_sum_gap
+#print axioms rs30_pair_difference_gap
+#print axioms rs30_recoil_exact
+#print axioms rs30_recoil_positive
+#print axioms rs30_exact_resonance
+#print axioms rs30_exact_pair_denominator
+#print axioms rs30_tt_resonant_coefficient
+#print axioms rs30_tt_resonant_nonzero
+#print axioms rs30_tt_neighborhood
+#print axioms rs30_wave_resonance_identity
+#print axioms rs30_observation_margin
+#print axioms rs30_matched_model_no_separation
+#print axioms rs30_flux_density_bound
+#print axioms rs30_flux_coercive
+#print axioms rs30_finite_horizon_flux
+#print axioms rs30_mass_telescoping
+#print axioms rs30_area_flux_identity
+
 end SpacetimeResearch
