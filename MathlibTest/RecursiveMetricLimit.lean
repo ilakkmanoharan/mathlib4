@@ -429,7 +429,11 @@ theorem smooth_weighted_edist_comparison (w : M → ℝ≥0∞) (x y : M)
     rw [← lintegral_const_mul' c _ hct]
     apply lintegral_mono
     intro t
-    gcongr <;> exact hl (γ t)
+    change c * ‖mfderiv% γ t 1‖ₑ ≤ w (γ t) * ‖mfderiv% γ t 1‖ₑ
+    first
+    | exact mul_le_mul_of_nonneg_right (hl (γ t)) (zero_le _)
+    | exact mul_le_mul' (hl (γ t)) le_rfl
+    | gcongr <;> exact hl (γ t)
   · simp_rw [ENNReal.mul_iInf_of_ne hC hCt]
     apply iInf_mono
     intro γ
@@ -438,7 +442,11 @@ theorem smooth_weighted_edist_comparison (w : M → ℝ≥0∞) (x y : M)
     rw [← lintegral_const_mul' C _ hCt]
     apply lintegral_mono
     intro t
-    gcongr <;> exact hu (γ t)
+    change w (γ t) * ‖mfderiv% γ t 1‖ₑ ≤ C * ‖mfderiv% γ t 1‖ₑ
+    first
+    | exact mul_le_mul_of_nonneg_right (hu (γ t)) (zero_le _)
+    | exact mul_le_mul' (hu (γ t)) le_rfl
+    | gcongr <;> exact hu (γ t)
 
 theorem smooth_weighted_edist_one (x y : M) :
     smoothWeightedEDist I (fun _ : M => 1) x y = edist x y := by
