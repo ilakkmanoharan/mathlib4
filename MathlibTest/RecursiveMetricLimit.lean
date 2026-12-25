@@ -789,13 +789,13 @@ noncomputable def scalarKasnerParameter (n : ℕ) : ℝ :=
 
 theorem rs23_parameter_bounds (n : ℕ) :
     (1/6 : ℝ) ≤ scalarKasnerParameter n ∧ scalarKasnerParameter n ≤ 1/4 := by
-  have hp : 0 ≤ (1/2 : ℝ)^n := pow_nonneg (by norm_num) _
   have hq : (1/2 : ℝ)^n ≤ 1 := by
     induction n with
     | zero => norm_num
     | succ n ih =>
       rw [pow_succ]
       linarith
+  have hp : 0 ≤ (1/2 : ℝ)^n := pow_nonneg (by norm_num) _
   unfold scalarKasnerParameter
   constructor <;> linarith
 
@@ -819,8 +819,10 @@ theorem rs23_parameter_limit :
     Tendsto scalarKasnerParameter atTop (𝓝 (1/6 : ℝ)) := by
   have hp : Tendsto (fun n : ℕ => (1/2 : ℝ)^n) atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-  have h := ((hp.const_mul (1/12 : ℝ))).const_add (1/6 : ℝ)
-  simpa [scalarKasnerParameter] using h
+  have h : Tendsto (fun n : ℕ => 1/6 + 1/12*(1/2 : ℝ)^n) atTop
+      (𝓝 ((1/6 : ℝ)+(1/12)*0)) := (hp.const_mul (1/12 : ℝ)).const_add (1/6 : ℝ)
+  rw [mul_zero, add_zero] at h
+  exact h
 
 theorem rs23_parameter_tail (n : ℕ) :
     |scalarKasnerParameter n - (1/6 : ℝ)| = (1/12)*(1/2 : ℝ)^n := by
@@ -857,7 +859,8 @@ theorem rs23_exponent_bounds (s : ℝ) (hs₀ : (1/6 : ℝ) ≤ s) (hs₁ : s �
     (0 < 1/3+s ∧ 1/3+s < 1) ∧
     (0 < 1/3-s ∧ 1/3-s < 1) ∧
     (0 < (1/3 : ℝ) ∧ (1/3 : ℝ) < 1) := by
-  constructor <;> constructor <;> try constructor <;> linarith
+  exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩,
+    ⟨by norm_num, by norm_num⟩⟩
 
 /-- Reduced trace-reversed Einstein equations R_ab=κ ∂aφ∂bφ.
 The formulas for Ricci components are from the diagonal Bianchi I
@@ -1006,6 +1009,58 @@ theorem rs23_redshift_limit (R : ℝ) :
 deterministic observable of that state alone. -/
 theorem rs23_observational_nonidentifiability {S O : Type*} (F : S → O)
     (x y : S) (h : x = y) : F x = F y := congrArg F h
+
+
+/-- Closed-form total variation, including an exact finite partial sum. -/
+theorem rs23_finite_distortion_budget (m : ℕ) :
+    (∑ k ∈ Finset.range m, (1/24 : ℝ)*(1/2 : ℝ)^k) =
+      (1/12 : ℝ)*(1-(1/2 : ℝ)^m) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih, pow_succ]
+    ring
+
+theorem rs23_kretschmann_polynomial (s t : ℝ) (ht : 0 < t) :
+    4/t^4 * (
+      (1/3+s)^2*(1/3+s-1)^2 + (1/3-s)^2*(1/3-s-1)^2 +
+      (1/3 : ℝ)^2*(1/3-1)^2 +
+      (1/3+s)^2*(1/3-s)^2+(1/3+s)^2*(1/3)^2+(1/3-s)^2*(1/3)^2) =
+      4*(81*s^4-18*s^2+5)/(27*t^4) := by
+  field_simp
+  <;> ring
+
+theorem rs23_kretschmann_upper (s t : ℝ) (hs : (1/6 : ℝ) ≤ s) (hs' : s ≤ 1/4)
+    (ht : 0 < t) :
+    4*(81*s^4-18*s^2+5)/(27*t^4) ≤ 20/(27*t^4) := by
+  have hsq : s^2 ≤ (1/16 : ℝ) := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr hs') (show 0 ≤ 1/4+s by linarith)]
+  have h₄ := mul_nonneg (sub_nonneg.mpr hsq) (sq_nonneg s)
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  nlinarith [sq_nonneg s]
+
+theorem rs23_redshift_parameter_identifiable (s R : ℝ) (hR : 1 < R) :
+    Real.log (Real.exp ((1/3+s)*Real.log R) /
+      Real.exp ((1/3-s)*Real.log R)) / (2*Real.log R) = s := by
+  rw [rs23_directional_log_redshift]
+  have h : Real.log R ≠ 0 := ne_of_gt (Real.log_pos hR)
+  field_simp
+  <;> ring
+
+/-- A continuous state observable cannot distinguish two convergent
+refinement histories with the same final geometry/matter state. -/
+theorem rs23_observable_limits_agree {S O : Type*} [TopologicalSpace S]
+    [TopologicalSpace O] (F : S → O) (u v : ℕ → S) (x : S)
+    (hF : ContinuousAt F x) (hu : Tendsto u atTop (𝓝 x)) (hv : Tendsto v atTop (𝓝 x)) :
+    Tendsto (fun n => F (u n)) atTop (𝓝 (F x)) ∧
+      Tendsto (fun n => F (v n)) atTop (𝓝 (F x)) :=
+  ⟨hF.tendsto.comp hu, hF.tendsto.comp hv⟩
+
+#print axioms rs23_finite_distortion_budget
+#print axioms rs23_kretschmann_polynomial
+#print axioms rs23_kretschmann_upper
+#print axioms rs23_redshift_parameter_identifiable
+#print axioms rs23_observable_limits_agree
 
 #print axioms rs23_parameter_bounds
 #print axioms rs23_parameter_recursion
