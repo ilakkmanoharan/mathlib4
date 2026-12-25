@@ -4197,4 +4197,30 @@ theorem rs36_mass_coefficient_positive (g I : ℝ)
 #print axioms rs36_nonzero_coefficient_bound
 #print axioms rs36_mass_coefficient_positive
 
+theorem rs36_selected_pair_denominator (m a e : ℝ)
+    (he : e ≠ 0) (hs : e^2=m^2+a^2) :
+    2*e*((4*e^2+m^2)/(4*e))-m^2=3*m^2/2+2*a^2 := by
+  field_simp
+  nlinarith
+
+theorem rs36_selected_cubic_sum (g a D : ℝ) :
+    (-12*g*a^2/D)+(-12*g*a^2/D)+0 = -24*g*a^2/D := by
+  ring
+
+theorem rs36_selected_cubic_nonzero (m a g : ℝ)
+    (hm : 0 < m) (ha : a ≠ 0) (hg : g ≠ 0) :
+    -24*g*a^2/(3*m^2/2+2*a^2) ≠ 0 := by
+  apply div_ne_zero
+  · exact mul_ne_zero (mul_ne_zero (by norm_num) hg) (pow_ne_zero _ ha)
+  · positivity
+
+theorem rs36_selected_cubic_rational (g : ℝ) :
+    -24*g*(3/4 : ℝ)^2/(3*(1 : ℝ)^2/2+2*(3/4 : ℝ)^2) = -36*g/7 := by
+  ring
+
+#print axioms rs36_selected_pair_denominator
+#print axioms rs36_selected_cubic_sum
+#print axioms rs36_selected_cubic_nonzero
+#print axioms rs36_selected_cubic_rational
+
 end SpacetimeResearch
