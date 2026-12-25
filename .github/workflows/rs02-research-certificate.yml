@@ -188,6 +188,47 @@ jobs:
               "rs25_heat_space_dxx",
               "rs25_heat_core_dt",
               "rs25_heat_kernel_pointwise_pde",
+              "rs26_positive_kinetic",
+              "rs26_nec_sum",
+              "rs26_flrw_energy_conditions",
+              "rs26_clock_deriv",
+              "rs26_clock_second_deriv",
+              "rs26_hubble_deriv",
+              "rs26_clock_scalar_residual",
+              "rs26_coasting_friedmann",
+              "rs26_coasting_raychaudhuri",
+              "rs26_coasting_pressure",
+              "rs26_clock_energy_positive",
+              "rs26_coupling_pos",
+              "rs26_internal_mass_pos",
+              "rs26_coupling_derivative",
+              "rs26_mass_clock_reduction",
+              "rs26_friction_reduction",
+              "rs26_logtime_derivative",
+              "rs26_logtime_telegraph",
+              "rs26_relaxation_rescale",
+              "rs26_covariant_reduced_continuity",
+              "rs26_constraint_propagation",
+              "rs26_expanding_energy_nonincrease",
+              "rs26_raychaudhuri_nonincrease",
+              "rs26_mode_energy_nonnegative",
+              "rs26_mode_energy_identity",
+              "rs26_mode_energy_zero",
+              "rs26_zero_mode_invariance",
+              "rs26_heat_mode_deriv",
+              "rs26_heat_mode_dxx",
+              "rs26_relaxation_error_equation",
+              "rs26_forced_energy_identity",
+              "rs26_young_dissipation",
+              "rs26_forced_energy_bound",
+              "rs26_relaxation_displacement",
+              "rs26_exponential_stability",
+              "rs26_tower_stress_quadratic",
+              "rs26_no_linear_tensor_source",
+              "rs26_strain_ratio",
+              "rs26_dyadic_strain_suppression",
+              "rs26_snr_threshold",
+              "rs26_nested_no_identification",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -200,5 +241,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 150 declared theorem/definition axiom reports passed.")
+          print("All 191 declared theorem/definition axiom reports passed.")
           PY
