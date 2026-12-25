@@ -360,14 +360,16 @@ theorem rs27_all_even_birth (g r s : ℝ) (j : ℕ)
   have hneg : -2*(j:ℝ)/s-1/s^2 < 0 := by
     have h₁ : 0 ≤ 2*(j:ℝ)/s := by positivity
     have h₂ : 0 < 1/s^2 := by positivity
-    linarith
+    calc
+      -2*(j:ℝ)/s-1/s^2 = -(2*(j:ℝ)/s)-1/s^2 := by ring
+      _ < 0 := by linarith
   exact mul_ne_zero (neg_ne_zero.mpr hg)
     (mul_ne_zero (div_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero j hr)) (ne_of_gt hs)) (ne_of_lt hneg))
 
 theorem rs27_ricci_bound (κ E K R : ℝ) (hk : 0 ≤ κ) (he : 0 ≤ E)
     (hK : 0 ≤ K) (hKE : K ≤ 2*E) (hr : R=κ*(4*E-3*K)) :
     |R| ≤ 4*κ*E := by
-  have h₁ := mul_nonneg κ hK
+  have h₁ := mul_nonneg hk hK
   have h₂ := mul_le_mul_of_nonneg_left hKE hk
   have h₃ := mul_nonneg hk he
   apply abs_le.mpr
