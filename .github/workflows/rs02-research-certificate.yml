@@ -313,6 +313,35 @@ jobs:
               "rs28_shell_weight_sum",
               "rs28_area_mass_identity",
               "rs28_dyadic_nonuniqueness",
+              "rs29_force_bound",
+              "rs29_force_growth",
+              "rs29_quadratic_potential_comparator",
+              "rs29_exp_step",
+              "rs29_budget_induction",
+              "rs29_uniform_budget",
+              "rs29_budget_forcing_step",
+              "rs29_curvature_amplitude",
+              "rs29_phase_counterexample",
+              "rs29_flux_cubic",
+              "rs29_flux_tail",
+              "rs29_rayleigh_lower",
+              "rs29_rayleigh_upper",
+              "rs29_conformal_weights",
+              "rs29_heat_order",
+              "rs29_heat_sum",
+              "rs29_mass_shell_gram",
+              "rs29_mass_shell_product",
+              "rs29_sum_timelike_1d",
+              "rs29_difference_non_timelike_1d",
+              "rs29_recoil_null",
+              "rs29_radiation_budget",
+              "rs29_radiation_budget_step",
+              "rs29_hawking_v_flux",
+              "rs29_hawking_u_flux",
+              "rs29_outer_horizon_margin",
+              "rs29_horizon_slope",
+              "rs29_horizon_growth",
+              "rs29_horizon_area_bound",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -325,5 +354,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 275 declared theorem/definition axiom reports passed.")
+          print("All 304 declared theorem/definition axiom reports passed.")
           PY
