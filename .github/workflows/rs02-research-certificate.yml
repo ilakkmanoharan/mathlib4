@@ -268,6 +268,13 @@ jobs:
               "rs27_horizon_potential_bound",
               "rs27_horizon_flux_nonnegative",
               "rs27_trapping_margin",
+              "rs27_even_series_factor",
+              "rs27_series_ratio",
+              "rs27_all_even_birth",
+              "rs27_ricci_bound",
+              "rs27_kretschmann_bound",
+              "rs27_modal_transfer_initial",
+              "rs27_tensor_collinear_project",
           ]
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for theorem in expected:
@@ -280,5 +287,5 @@ jobs:
               axioms = {x.strip() for x in hit.group(1).split(",") if x.strip()}
               if axioms - allowed:
                   raise SystemExit(f"Unexpected axiom: {theorem}: {axioms - allowed}")
-          print("All 230 declared theorem/definition axiom reports passed.")
+          print("All 237 declared theorem/definition axiom reports passed.")
           PY
